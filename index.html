@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><link rel="manifest" href="./manifest.json">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>摄影器材管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0D1117; --card: #161B22; --card-hover: #1A1D24; --card-active: #1E1F22;
+      --accent: #059669; --accent-dark: #047857; --accent-dim: rgba(5,150,105,0.12);
+      --text-white: #E6EDF4; --text-gray: #8B949E; --text-blue: #5E6AD2;
+      --chip-dark: #1A2A30; --border-light: rgba(255,255,255,0.06);
+      --danger: #F85149; --danger-dim: rgba(248,81,73,0.12);
+      --warning: #D29922; --warning-dim: rgba(210,153,34,0.12);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden; background: #000;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .phone-frame {
+      position: relative; width: 375px; height: 812px; background: var(--bg);
+      border-radius: 36px; overflow: hidden;
+      box-shadow: 0 0 0 3px #1a1a2e, 0 0 0 6px #0a0a0a, 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .page {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
+      padding-bottom: 80px;
+    }
+    .page::-webkit-scrollbar { width: 0; }
+    .page.hidden { display: none; }
+    #instockFilterBar::-webkit-scrollbar { display: none; }
+    #articleFilterBar::-webkit-scrollbar { display: none; }
+
+    /* Tab Bar */
+    .tab-bar {
+      position: absolute; bottom: 8px; left: 16px; right: 16px;
+      background: var(--card); border-radius: 36px; padding: 6px;
+      display: flex; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .tab-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 8px 4px; border-radius: 26px; cursor: pointer; transition: background 0.2s; min-height: 52px;
+    }
+    .tab-item.active { background: var(--accent); }
+    .tab-item svg { width: 20px; height: 20px; opacity: 0.5; }
+    .tab-item.active svg { opacity: 1; }
+    .tab-item span { font-size: 10px; font-weight: 500; color: var(--text-gray); }
+    .tab-item.active span { color: #fff; }
+
+    /* Cards */
+    .eq-item {
+      border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+      background: var(--card); cursor: pointer; transition: all 0.15s;
+      border: 1.5px solid transparent; -webkit-tap-highlight-color: transparent;
+    }
+    .eq-item:active { background: var(--card-active); }
+    .eq-item.selected {
+      border-color: var(--accent); background: rgba(5,150,105,0.08); box-shadow: 0 0 12px rgba(5,150,105,0.06);
+    }
+    .eq-item .checkbox {
+      width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--text-gray);
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .eq-item.selected .checkbox { background: var(--accent); border-color: var(--accent); }
+    .eq-item .checkbox svg { opacity: 0; transition: opacity 0.15s; }
+    .eq-item.selected .checkbox svg { opacity: 1; }
+    .eq-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #1a1a2e; }
+
+    /* Badges */
+    .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+    .badge-in { color: var(--accent); background: var(--accent-dim); }
+    .badge-out { color: var(--warning); background: var(--warning-dim); }
+    .badge-shooting { color: var(--accent); background: var(--accent-dim); }
+    .badge-done { color: var(--text-gray); background: rgba(139,148,158,0.1); }
+
+    /* Filter pills */
+    .filter-pill {
+      padding: 4px 14px; border-radius: 16px; font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .filter-pill.active { background: var(--accent); color: #fff; }
+    .filter-pill:not(.active) { background: var(--card); color: var(--text-gray); }
+    .filter-pill:not(.active):active { background: var(--card-hover); }
+
+    /* Buttons */
+    .btn-primary {
+      border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 600; text-align: center;
+      cursor: pointer; transition: all 0.15s; border: none; font-family: inherit; width: 100%;
+      background: var(--accent); color: #fff;
+    }
+    .btn-primary:active { background: var(--accent-dark); }
+    .btn-primary:disabled { background: rgba(5,150,105,0.25); color: rgba(255,255,255,0.3); cursor: not-allowed; }
+
+    .btn-secondary {
+      border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 600; text-align: center;
+      cursor: pointer; transition: all 0.15s; border: none; font-family: inherit;
+      background: rgba(139,148,158,0.15); color: var(--text-gray);
+    }
+    .btn-secondary:active { background: rgba(139,148,158,0.25); }
+
+    .btn-danger {
+      border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 600; text-align: center;
+      cursor: pointer; transition: all 0.15s; border: none; font-family: inherit;
+      background: var(--danger-dim); color: var(--danger);
+    }
+    .btn-danger:active { background: rgba(248,81,73,0.25); }
+
+    .btn-return {
+      border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; border: none; font-family: inherit;
+      background: rgba(94,106,210,0.2); color: var(--text-blue);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-return:active { background: rgba(94,106,210,0.35); }
+
+    /* Checkout bar */
+    .checkout-bar {
+      position: sticky; bottom: 68px; left: 0; right: 0;
+      margin: 0 24px; border-radius: 12px; padding: 14px;
+      background: var(--card); z-index: 50;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+      display: none; flex-direction: column; gap: 10px;
+      border: 1px solid var(--border-light);
+    }
+    .checkout-bar.visible { display: flex; }
+    .checkout-bar select, .checkout-bar input {
+      background: #0D1117; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+      padding: 10px 12px; font-size: 14px; color: var(--text-white);
+      font-family: inherit; width: 100%; outline: none;
+    }
+    .checkout-bar select:focus, .checkout-bar input:focus { border-color: var(--accent); }
+    .checkout-bar select {
+      appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%238B949E' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+    }
+    .checkout-bar select option { background: #161B22; color: var(--text-white); }
+
+    /* Collapse */
+    .collapse-header {
+      display: flex; align-items: center; gap: 6px; width: 100%; height: 36px;
+      padding: 0 10px; border-radius: 8px; background: rgba(13,17,23,0.6);
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .collapse-header .chevron { width: 12px; height: 12px; transition: transform 0.3s ease; flex-shrink: 0; }
+    .collapse-header.open .chevron { transform: rotate(180deg); }
+    .collapse-header .collapse-title { font-size: 12px; font-weight: 600; color: #8B909A; }
+    .collapse-body {
+      max-height: 0; overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1), margin 0.3s ease; margin-top: 0;
+    }
+    .collapse-body.open { max-height: 400px; margin-top: 6px; }
+    .equip-row {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; height: 34px; padding: 0 10px; border-radius: 6px;
+      background: rgba(13,17,23,0.5); margin-bottom: 4px;
+    }
+    .equip-row:last-child { margin-bottom: 0; }
+
+    /* Project cards */
+    .proj-card { border-radius: 12px; overflow: hidden; background: var(--card); transition: opacity 0.2s; }
+    .proj-card.completed { background: var(--card-active); opacity: 0.75; }
+    .proj-cover { width: 100%; height: 100px; object-fit: cover; }
+    .proj-card.completed .proj-cover { opacity: 0.5; }
+    .proj-body { padding: 10px; }
+
+    /* Article cards */
+    .article-card { border-radius: 12px; overflow: hidden; background: var(--card); cursor: pointer; transition: all 0.15s; }
+    .article-card:active { background: var(--card-active); }
+    .article-cover { width: 100%; height: 100px; object-fit: cover; }
+
+    /* Modal */
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 250;
+      display: flex; align-items: flex-end; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      background: var(--card); border-radius: 20px 20px 0 0; padding: 20px;
+      width: 100%; max-height: 85%; overflow-y: auto;
+      border-top: 1px solid var(--border-light);
+    }
+    .modal-card::-webkit-scrollbar { width: 0; }
+    .modal-card.center-modal {
+      border-radius: 16px; margin: 24px; max-height: 80%;
+      border: 1px solid var(--border-light);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+    }
+    .modal-header h3 { font-size: 18px; font-weight: 700; color: var(--text-white); }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 16px; border: none; cursor: pointer;
+      background: rgba(139,148,158,0.15); display: flex; align-items: center; justify-content: center;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-gray); margin-bottom: 6px; }
+    .form-input {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);
+      background: var(--bg); color: var(--text-white); font-size: 14px; font-family: inherit; outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { border-color: var(--accent); }
+    .form-input::placeholder { color: #484F58; }
+    textarea.form-input { min-height: 80px; resize: vertical; }
+    select.form-input {
+      appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%238B949E' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+    }
+    select.form-input option { background: #161B22; color: var(--text-white); }
+    .form-error { font-size: 11px; color: var(--danger); margin-top: 4px; display: none; }
+    .form-group.error .form-error { display: block; }
+    .form-group.error .form-input { border-color: var(--danger); }
+    .image-upload-area {
+      width: 80px; height: 80px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; background: rgba(255,255,255,0.02); overflow: hidden; flex-shrink: 0;
+    }
+    .image-upload-area:hover { border-color: var(--accent); }
+    .image-upload-area img { width: 100%; height: 100%; object-fit: cover; }
+    .image-upload-area .upload-hint { font-size: 9px; color: var(--text-gray); }
+    .image-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .image-action-btn {
+      padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
+      cursor: pointer; border: none; font-family: inherit;
+      background: rgba(5,150,105,0.12); color: var(--accent);
+    }
+    .image-action-btn:active { background: rgba(5,150,105,0.25); }
+    .image-action-btn.remove { background: var(--danger-dim); color: var(--danger); }
+
+    /* Toast */
+    .toast-container {
+      position: absolute; top: 12px; left: 24px; right: 24px; z-index: 300;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .toast {
+      padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      background: var(--card); color: var(--text-white);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0;
+      transform: translateY(-10px); transition: all 0.3s ease;
+      border-left: 3px solid var(--accent);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { border-left-color: var(--accent); }
+    .toast.info { border-left-color: var(--text-blue); }
+    .toast.error { border-left-color: var(--danger); }
+
+    /* Dialog */
+    .dialog-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 280;
+      display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .dialog-overlay.show { opacity: 1; pointer-events: auto; }
+    .dialog-box {
+      background: var(--card); border-radius: 16px; padding: 24px; margin: 40px;
+      text-align: center; width: 100%; max-width: 300px;
+      border: 1px solid var(--border-light);
+    }
+    .dialog-box h3 { font-size: 16px; font-weight: 600; color: var(--text-white); margin-bottom: 8px; }
+    .dialog-box p { font-size: 13px; color: var(--text-gray); margin-bottom: 20px; line-height: 1.5; white-space: pre-line; }
+    .dialog-actions { display: flex; gap: 10px; }
+    .dialog-actions button { flex: 1; padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; }
+    .dialog-cancel { background: rgba(139,148,158,0.15); color: var(--text-gray); }
+    .dialog-confirm { background: var(--danger); color: #fff; }
+    .dialog-confirm.green { background: var(--accent); }
+
+    /* Empty state */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 48px 24px; gap: 8px;
+    }
+    .empty-state .empty-icon { font-size: 40px; opacity: 0.3; margin-bottom: 8px; }
+    .empty-state .empty-title { font-size: 15px; font-weight: 600; color: var(--text-gray); }
+    .empty-state .empty-desc { font-size: 12px; color: #484F58; }
+
+    /* Misc */
+    .cat-chip { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .time-field { font-size: 11px; color: #8B909A; font-weight: 400; }
+    .time-field.muted { color: #484F58; }
+    .fab {
+      position: absolute; bottom: 80px; right: 20px; width: 48px; height: 48px;
+      border-radius: 24px; background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; z-index: 50;
+      box-shadow: 0 4px 16px rgba(5,150,105,0.4); transition: all 0.15s;
+    }
+    .fab:active { transform: scale(0.92); background: var(--accent-dark); }
+
+    @media (max-width: 420px) {
+      .phone-frame { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+      .tab-bar { bottom: 0; left: 0; right: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom, 8px); }
+      .page { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      .fab { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (min-width: 421px) {
+      .phone-frame { transform: scale(0.85); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone-frame" id="phoneFrame">
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Confirm Dialog -->
+  <div class="dialog-overlay" id="confirmDialog">
+    <div class="dialog-box">
+      <h3 id="dialogTitle">确认操作</h3>
+      <p id="dialogMsg">确定要执行此操作吗？</p>
+      <div class="dialog-actions">
+        <button class="dialog-cancel" onclick="closeDialog()">取消</button>
+        <button class="dialog-confirm" id="dialogConfirmBtn" onclick="confirmDialogAction()">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG: Add Category -->
+  <div class="dialog-overlay" id="addCategoryDialog">
+    <div class="dialog-box">
+      <h3>添加自定义分类</h3>
+      <div style="margin:12px 0">
+        <input type="text" class="form-input" id="newCategoryInput" placeholder="请输入分类名称" style="width:100%" onkeydown="if(event.key==='Enter')confirmAddCategory()">
+      </div>
+      <div class="dialog-actions">
+        <button class="dialog-cancel" onclick="closeAddCategoryDialog()">取消</button>
+        <button class="dialog-confirm" onclick="confirmAddCategory()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- PAGE 1: 在库器材 -->
+  <!-- ============================================ -->
+  <section class="page" id="page-instock">
+    <!-- Sticky Header -->
+    <div class="sticky-top-header" style="position:sticky;top:0;z-index:10;background:var(--bg)">
+      <!-- Title -->
+      <div class="flex items-center justify-between px-6 pt-2 pb-4">
+        <h1 style="font-size:28px;font-weight:700;color:var(--text-white)">在库器材</h1>
+        <div class="w-9 h-9 rounded-[18px] flex items-center justify-center cursor-pointer" style="background:rgba(139,148,158,0.12)" onclick="resetAllData()" title="重置数据">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 4v6h6M23 20v-6h-6" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+      <!-- Search -->
+      <div class="px-6 pb-4">
+        <div class="flex items-center gap-2 rounded-[10px] px-4 py-3" style="background:var(--card)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#8B949E" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="text" placeholder="搜索器材名称或规格参数" id="instockSearch" style="background:transparent;border:none;outline:none;font-size:14px;color:var(--text-white);width:100%;font-family:inherit" oninput="renderInstockList()">
+        </div>
+      </div>
+      <!-- Filter chips -->
+      <div class="flex gap-2 px-6 pb-3 overflow-x-auto" id="instockFilterBar" style="-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none">
+        <!-- Dynamic filter pills rendered by JS -->
+      </div>
+      <!-- Select bar -->
+      <div class="flex items-center justify-between px-6 pb-2" style="padding-top:4px">
+        <span style="font-size:13px;font-weight:500;color:var(--text-gray)" id="instockCountLabel">共 0 件</span>
+        <div class="flex gap-3">
+          <span style="font-size:13px;font-weight:500;color:var(--text-blue);cursor:pointer" onclick="selectAllInstock()">全选</span>
+          <span style="font-size:13px;font-weight:500;color:var(--text-blue);cursor:pointer" onclick="deselectAllInstock()">取消</span>
+        </div>
+      </div>
+    </div>
+    <!-- Equipment list -->
+    <div class="px-6 space-y-2" id="instockList" style="padding-top:8px;padding-bottom:180px"></div>
+    <!-- Checkout bar -->
+    <div class="checkout-bar" id="checkoutBar">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:14px;font-weight:600;color:var(--text-white)" id="checkoutCount">已选 0 件</span>
+      </div>
+      <div style="font-size:11px;color:#8B909A;font-weight:500">关联拍摄项目</div>
+      <select id="projectSelect" onchange="onProjectSelectChange()">
+        <option value="">选择已有项目...</option>
+      </select>
+      <div style="font-size:11px;color:#484F58;text-align:center">— 或 —</div>
+      <input type="text" id="newProjectInput" placeholder="输入新项目名称..." oninput="onNewProjectInput()">
+      <button id="checkoutBtn" class="btn-primary" disabled onclick="handleCheckout()">请先勾选器材并关联项目</button>
+    </div>
+    <!-- FAB -->
+    <button class="fab" onclick="openEquipmentModal()" id="addEquipFab">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- PAGE 2: 出库记录 -->
+  <!-- ============================================ -->
+  <section class="page hidden" id="page-checkout">
+    <div class="flex items-center justify-between px-6 pt-2 pb-4">
+      <h1 style="font-size:28px;font-weight:700;color:var(--text-white)">出库记录</h1>
+    </div>
+    <div class="px-6 pb-2" style="font-size:12px;color:var(--text-gray)">所有正在出库的器材，入库后自动清除</div>
+    <div class="px-6 pb-20 space-y-2 mt-3" id="checkoutList"></div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- PAGE 3: 拍摄项目 -->
+  <!-- ============================================ -->
+  <section class="page hidden" id="page-projects">
+    <div class="flex items-center justify-between px-6 pt-2 pb-4">
+      <h1 style="font-size:28px;font-weight:700;color:var(--text-white)">拍摄项目</h1>
+    </div>
+    <!-- Search -->
+    <div class="px-6 pb-3">
+      <div class="flex items-center gap-2 rounded-[10px] px-4 py-2.5" style="background:var(--card)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#8B949E" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" placeholder="搜索项目名称..." id="projSearch" style="background:transparent;border:none;outline:none;font-size:14px;color:var(--text-white);width:100%;font-family:inherit" oninput="renderProjectList()">
+      </div>
+    </div>
+    <div class="flex gap-2 px-6 pb-4" id="projFilterBar">
+      <div class="filter-pill active" data-status="all" onclick="setProjFilter('all',this)">全部</div>
+      <div class="filter-pill" data-status="ongoing" onclick="setProjFilter('ongoing',this)">进行中</div>
+      <div class="filter-pill" data-status="completed" onclick="setProjFilter('completed',this)">已完成</div>
+    </div>
+    <div class="px-6 pb-20 space-y-3" id="projectsList"></div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- PAGE 4: 摄影知识 -->
+  <!-- ============================================ -->
+  <section class="page hidden" id="page-knowledge">
+    <!-- Sticky Header -->
+    <div class="sticky-top-header" style="position:sticky;top:0;z-index:10;background:var(--bg)">
+      <div class="flex items-center justify-between px-6 pt-2 pb-4">
+        <h1 style="font-size:28px;font-weight:700;color:var(--text-white)">摄影知识</h1>
+        <div class="w-9 h-9 rounded-[18px] flex items-center justify-center cursor-pointer" style="background:var(--accent)" onclick="openArticleModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <!-- Search -->
+      <div class="px-6 pb-4">
+        <div class="flex items-center gap-2 rounded-[10px] px-4 py-3" style="background:var(--card)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#8B949E" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="text" placeholder="搜索摄影技巧、教程..." id="articleSearch" style="background:transparent;border:none;outline:none;font-size:14px;color:var(--text-white);width:100%;font-family:inherit" oninput="renderArticleList()">
+        </div>
+      </div>
+      <!-- Filter chips -->
+      <div class="flex gap-2 px-6 pb-3 overflow-x-auto" id="articleFilterBar" style="-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none">
+        <div class="filter-pill active" data-cat="all" onclick="setArticleFilter('all',this)">全部</div>
+        <div class="filter-pill" data-cat="技巧" onclick="setArticleFilter('技巧',this)">技巧</div>
+        <div class="filter-pill" data-cat="器材" onclick="setArticleFilter('器材',this)">器材</div>
+        <div class="filter-pill" data-cat="后期" onclick="setArticleFilter('后期',this)">后期</div>
+        <div class="filter-pill" data-cat="教程" onclick="setArticleFilter('教程',this)">教程</div>
+      </div>
+    </div>
+    <div class="px-6 space-y-3" id="articleList" style="padding-top:8px;padding-bottom:100px"></div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- MODAL: Equipment Add/Edit -->
+  <!-- ============================================ -->
+  <div class="modal-overlay" id="equipmentModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="equipmentModalTitle">新增器材</h3>
+        <button class="modal-close" onclick="closeModal('equipmentModal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="form-group" id="eqNameGroup">
+        <label class="form-label">器材名称 *</label>
+        <input type="text" class="form-input" id="eqNameInput" placeholder="如：Sony FX3">
+        <div class="form-error">请输入器材名称</div>
+      </div>
+      <div class="form-group" id="eqModelGroup">
+        <label class="form-label" id="eqModelLabel">原生感光</label>
+        <input type="text" class="form-input" id="eqModelInput" placeholder="如：Dual Base ISO 800/4000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">分类 *</label>
+        <select class="form-input" id="eqCategoryInput" onchange="onCategoryChange()">
+          <!-- Dynamic options rendered by JS -->
+        </select>
+        <div style="margin-top:6px">
+          <button type="button" class="btn-text" onclick="showAddCategoryDialog()" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;font-family:inherit">+ 添加自定义分类</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">备注</label>
+        <textarea class="form-input" id="eqNoteInput" placeholder="器材备注信息..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">器材图片</label>
+        <div class="flex gap-3 items-start">
+          <div class="image-upload-area" id="eqImagePreview" onclick="document.getElementById('eqImageFile').click()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="upload-hint">上传</span>
+          </div>
+          <input type="file" id="eqImageFile" accept="image/*" style="display:none" onchange="handleEquipImageUpload(this)">
+          <input type="file" id="eqImageCapture" accept="image/*" capture="environment" style="display:none" onchange="handleEquipImageUpload(this)">
+        </div>
+        <div class="image-actions">
+          <button class="image-action-btn" onclick="document.getElementById('eqImageFile').click()">上传图片</button>
+          <button class="image-action-btn" onclick="document.getElementById('eqImageCapture').click()">拍照上传</button>
+          <button class="image-action-btn remove" id="eqImageRemoveBtn" onclick="removeEquipImage()" style="display:none">移除图片</button>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn-secondary flex-1" onclick="closeModal('equipmentModal')">取消</button>
+        <button class="btn-primary flex-1" id="eqSaveBtn" onclick="saveEquipment()">保存</button>
+      </div>
+      <button class="btn-danger w-full mt-2" id="eqDeleteBtn" onclick="deleteEquipment()" style="display:none">删除此器材</button>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MODAL: Project Edit -->
+  <!-- ============================================ -->
+  <div class="modal-overlay" id="projectModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="projectModalTitle">编辑项目</h3>
+        <button class="modal-close" onclick="closeModal('projectModal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="form-group" id="projNameGroup">
+        <label class="form-label">项目名称 *</label>
+        <input type="text" class="form-input" id="projNameInput" placeholder="输入项目名称">
+        <div class="form-error">请输入项目名称</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">拍摄日期</label>
+        <input type="date" class="form-input" id="projDateInput">
+      </div>
+      <div class="form-group">
+        <label class="form-label">备注</label>
+        <textarea class="form-input" id="projNoteInput" placeholder="项目备注..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">项目封面</label>
+        <div class="flex gap-3 items-start">
+          <div class="image-upload-area" id="projImagePreview" onclick="document.getElementById('projImageFile').click()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="upload-hint">上传</span>
+          </div>
+          <input type="file" id="projImageFile" accept="image/*" style="display:none" onchange="handleProjectImageUpload(this)">
+          <input type="file" id="projImageCapture" accept="image/*" capture="environment" style="display:none" onchange="handleProjectImageUpload(this)">
+        </div>
+        <div class="image-actions">
+          <button class="image-action-btn" onclick="document.getElementById('projImageFile').click()">上传图片</button>
+          <button class="image-action-btn" onclick="document.getElementById('projImageCapture').click()">拍照上传</button>
+          <button class="image-action-btn remove" id="projImageRemoveBtn" onclick="removeProjectImage()" style="display:none">移除图片</button>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn-secondary flex-1" onclick="closeModal('projectModal')">取消</button>
+        <button class="btn-primary flex-1" onclick="saveProject()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MODAL: Article Add/Edit -->
+  <!-- ============================================ -->
+  <div class="modal-overlay" id="articleModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="articleModalTitle">新增文章</h3>
+        <button class="modal-close" onclick="closeModal('articleModal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="form-group" id="artTitleGroup">
+        <label class="form-label">文章标题 *</label>
+        <input type="text" class="form-input" id="artTitleInput" placeholder="输入文章标题">
+        <div class="form-error">请输入文章标题</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">分类</label>
+        <select class="form-input" id="artCategoryInput">
+          <option value="技巧">技巧</option>
+          <option value="器材">器材</option>
+          <option value="后期">后期</option>
+          <option value="教程">教程</option>
+        </select>
+      </div>
+      <div class="form-group" id="artSummaryGroup">
+        <label class="form-label">摘要</label>
+        <textarea class="form-input" id="artSummaryInput" placeholder="简短描述文章内容..." style="min-height:50px"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">正文内容</label>
+        <textarea class="form-input" id="artContentInput" placeholder="输入文章正文..." style="min-height:120px"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">封面图</label>
+        <div class="flex gap-3 items-start">
+          <div class="image-upload-area" id="artImagePreview" onclick="document.getElementById('artImageFile').click()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="upload-hint">上传</span>
+          </div>
+          <input type="file" id="artImageFile" accept="image/*" style="display:none" onchange="handleArticleImageUpload(this)">
+          <input type="file" id="artImageCapture" accept="image/*" capture="environment" style="display:none" onchange="handleArticleImageUpload(this)">
+        </div>
+        <div class="image-actions">
+          <button class="image-action-btn" onclick="document.getElementById('artImageFile').click()">上传图片</button>
+          <button class="image-action-btn" onclick="document.getElementById('artImageCapture').click()">拍照上传</button>
+          <button class="image-action-btn remove" id="artImageRemoveBtn" onclick="removeArticleImage()" style="display:none">移除图片</button>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn-secondary flex-1" onclick="closeModal('articleModal')">取消</button>
+        <button class="btn-primary flex-1" onclick="saveArticle()">保存</button>
+      </div>
+      <button class="btn-danger w-full mt-2" id="artDeleteBtn" onclick="deleteArticle()" style="display:none">删除此文章</button>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MODAL: Checkout form -->
+  <!-- ============================================ -->
+  <div class="modal-overlay" id="checkoutModal">
+    <div class="modal-card center-modal">
+      <div class="modal-header">
+        <h3>确认出库</h3>
+        <button class="modal-close" onclick="closeModal('checkoutModal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="checkoutEquipPreview" style="font-size:13px;color:var(--text-gray);margin-bottom:14px;max-height:120px;overflow-y:auto"></div>
+      <div class="form-group" id="checkoutProjectGroup">
+        <label class="form-label">项目名称 *</label>
+        <select class="form-input" id="checkoutProjectSelect">
+          <option value="">选择已有项目...</option>
+        </select>
+      </div>
+      <div style="font-size:11px;color:#484F58;text-align:center;margin-bottom:8px">— 或创建新项目 —</div>
+      <div class="form-group" id="checkoutNewProjectGroup">
+        <input type="text" class="form-input" id="checkoutNewProjectInput" placeholder="输入新项目名称..." oninput="onCheckoutNewProjectInput()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">出库时间</label>
+        <input type="datetime-local" class="form-input" id="checkoutTimeInput">
+      </div>
+      <button class="btn-primary w-full" id="checkoutConfirmBtn" onclick="confirmCheckout()">确认出库</button>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- MODAL: Article Detail -->
+  <!-- ============================================ -->
+  <div class="modal-overlay" id="articleDetailModal">
+    <div class="modal-card" style="max-height:90%">
+      <div class="modal-header">
+        <h3 id="articleDetailTitle">文章详情</h3>
+        <button class="modal-close" onclick="closeModal('articleDetailModal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="articleDetailContent" style="color:var(--text-gray);font-size:14px;line-height:1.7"></div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB BAR -->
+  <!-- ============================================ -->
+  <div class="tab-bar" id="tabBar">
+    <div class="tab-item active" data-page="page-instock">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="2" width="18" height="20" rx="3" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="4" stroke="#fff" stroke-width="1.5"/><path d="M12 14v4" stroke="#fff" stroke-width="1.5"/></svg>
+      <span>在库</span>
+    </div>
+    <div class="tab-item" data-page="page-checkout">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="#fff" stroke-width="1.5"/><path d="M8 7h8M8 11h8M8 15h5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>出库</span>
+    </div>
+    <div class="tab-item" data-page="page-projects">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="15" rx="2" stroke="#fff" stroke-width="1.5"/><path d="M3 9h18" stroke="#fff" stroke-width="1.5"/><path d="M8 2v3M16 2v3" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>项目</span>
+    </div>
+    <div class="tab-item" data-page="page-knowledge">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" stroke="#fff" stroke-width="1.5"/></svg>
+      <span>知识</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// CONSTANTS
+// ==========================================
+const LS_KEY = 'photoEquipMgr';
+const MAX_IMAGE_SIZE = 200; // max width/height for compression
+const IMAGE_QUALITY = 0.6;
+
+const EQUIP_PLACEHOLDER = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="8" fill="#1a1a2e"/><circle cx="40" cy="32" r="10" stroke="#8B949E" stroke-width="1.5" fill="none"/><path d="M20 60l15-15 10 10 15-20" stroke="#8B949E" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>'
+);
+
+const PROJ_COVER_PLACEHOLDER = 'assets/images/4_121.png';
+
+const EQUIP_IMAGES = [
+  'assets/images/4_117.png', 'assets/images/4_118.png',
+  'assets/images/4_119.png', 'assets/images/4_120.png'
+];
+const PROJ_IMAGES = [
+  'assets/images/4_121.png', 'assets/images/4_122.png', 'assets/images/4_123.png'
+];
+const ARTICLE_IMAGES = [
+  'assets/images/4_63.png', 'assets/images/4_72.png', 'assets/images/4_81.png'
+];
+
+const BUILT_IN_CATEGORIES = ['摄影机', '镜头', '稳定器', '储存卡', '三脚架', '无人机', '滤镜', '灯光', '线材', '电池'];
+const ARTICLE_CATEGORIES = ['技巧', '器材', '后期', '教程'];
+function getAllCategories() { return BUILT_IN_CATEGORIES.concat(data.customCategories || []); }
+
+// ==========================================
+// DEFAULT DATA
+// ==========================================
+function getDefaultData() {
+  return {
+    equipment: [
+      { id: 'eq1', name: 'Sony FX3', model: 'Dual Base ISO 800/4000', category: '摄影机', image: EQUIP_IMAGES[0], note: '4K 120fps Cinema Line 全画幅电影机', createdAt: '2025-05-20T10:00:00Z', status: 'in-stock' },
+      { id: 'eq2', name: 'Sony FX30', model: 'Dual Base ISO 800/4000', category: '摄影机', image: EQUIP_IMAGES[1], note: 'Super 35 4K 60fps APS-C电影机', createdAt: '2025-05-20T10:00:00Z', status: 'in-stock' },
+      { id: 'eq3', name: 'FE 70-200mm F2.8 GM II', model: '70-200mm F2.8', category: '镜头', image: EQUIP_IMAGES[2], note: 'Sony G Master 远摄变焦镜头', createdAt: '2025-05-21T09:00:00Z', status: 'in-stock' },
+      { id: 'eq4', name: 'Manfrotto 055', model: '碳纤维 最大高度170cm', category: '三脚架', image: EQUIP_IMAGES[3], note: '碳纤维专业三脚架', createdAt: '2025-05-22T14:00:00Z', status: 'in-stock' },
+      { id: 'eq5', name: 'Sony A7S III', model: 'ISO 80-409600', category: '摄影机', image: EQUIP_IMAGES[0], note: '12MP 全画幅 低光照之王', createdAt: '2025-05-22T14:00:00Z', status: 'in-stock' },
+      { id: 'eq6', name: 'FE 24-70mm F2.8 GM II', model: '24-70mm F2.8', category: '镜头', image: EQUIP_IMAGES[2], note: 'G Master II 标准变焦', createdAt: '2025-05-23T11:00:00Z', status: 'in-stock' },
+      { id: 'eq7', name: 'Aputure 300D Mark II', model: '300W CRI 96+', category: '灯光', image: EQUIP_IMAGES[3], note: '300W LED 常亮灯', createdAt: '2025-05-24T16:00:00Z', status: 'in-stock' },
+      { id: 'eq8', name: 'DJI RS 3 Pro', model: '承重4.5kg', category: '稳定器', image: EQUIP_IMAGES[3], note: '专业手持稳定器，承重4.5kg', createdAt: '2025-05-25T09:00:00Z', status: 'in-stock' },
+    ],
+    checkout: [
+      { id: 'co1', equipmentId: 'eq1', equipmentName: 'Sony FX3', equipmentModel: 'Dual Base ISO 800/4000', equipmentImage: EQUIP_IMAGES[0], category: '摄影机', projectId: 'pr1', projectName: '新品样片拍摄', checkoutTime: '2025-05-28T14:30:00Z', returnTime: null, status: 'checked-out' },
+      { id: 'co2', equipmentId: 'eq3', equipmentName: 'FE 70-200mm F2.8 GM II', equipmentModel: '70-200mm F2.8', equipmentImage: EQUIP_IMAGES[2], category: '镜头', projectId: 'pr1', projectName: '新品样片拍摄', checkoutTime: '2025-05-28T14:30:00Z', returnTime: null, status: 'checked-out' },
+      { id: 'co3', equipmentId: 'eq2', equipmentName: 'Sony FX30', equipmentModel: 'Dual Base ISO 800/4000', equipmentImage: EQUIP_IMAGES[1], category: '摄影机', projectId: 'pr2', projectName: '纪录片外景拍摄', checkoutTime: '2025-05-29T09:15:00Z', returnTime: null, status: 'checked-out' },
+    ],
+    project: [
+      { id: 'pr1', name: '新品样片拍摄', coverImage: PROJ_IMAGES[0], date: '2025-05-28', equipmentIds: ['eq1', 'eq3'], status: 'ongoing', note: '品牌新品视频拍摄项目', createdAt: '2025-05-28T14:30:00Z' },
+      { id: 'pr2', name: '纪录片外景拍摄', coverImage: PROJ_IMAGES[1], date: '2025-05-29', equipmentIds: ['eq2'], status: 'ongoing', note: '纪录片第三集外景拍摄', createdAt: '2025-05-29T09:15:00Z' },
+      { id: 'pr3', name: '产品广告拍摄', coverImage: PROJ_IMAGES[2], date: '2025-05-20', equipmentIds: [], status: 'completed', note: '电商产品广告视频，已交付', createdAt: '2025-05-20T10:00:00Z' },
+    ],
+    article: [
+      { id: 'ar1', title: '人像摄影构图黄金法则', category: '技巧', coverImage: ARTICLE_IMAGES[0], summary: '三分法、引导线和负空间——掌握这些构图技巧，让你的人像作品更有张力', content: '三分法构图是最基础也最有效的构图方式之一。将画面分为九个等份，将主体放置在交叉点上，可以创造更自然的视觉平衡。\n\n引导线构图利用画面中的线条引导观者视线，如道路、栏杆、河流等自然或人造线条，将注意力引向主体。\n\n负空间是指主体周围的空白区域，合理运用负空间可以让主体更加突出，营造简洁有力的视觉效果。\n\n此外，框架构图、对角线构图、中心构图等都是人像摄影中常用的构图技巧，根据场景灵活运用才能拍出优秀的作品。', createdAt: '2025-05-15T10:00:00Z' },
+      { id: 'ar2', title: '布光入门：单灯也能出大片', category: '教程', coverImage: ARTICLE_IMAGES[1], summary: '不要被复杂的多灯系统吓到，一盏灯配合反光板就能创造出丰富的影调', content: '单灯布光的核心在于理解光的方向、质量和比例。\n\n伦勃朗光是最经典的单灯布光方式，将灯放在主体侧上方45度位置，在面颊阴影侧形成三角形光斑，营造戏剧性效果。\n\n蝴蝶光/派拉蒙光则是将灯放在主体正前方偏上，在鼻子下方形成蝴蝶形阴影，适合正面人像。\n\n配合反光板使用可以在阴影侧补充柔和光线，降低光比，让画面更加均衡。白色反光板提供柔和补光，银色反光板则更强烈。\n\n记住：光源面积越大，光线越柔和。柔光箱、反光伞都是增大光源面积的好帮手。', createdAt: '2025-05-18T14:00:00Z' },
+      { id: 'ar3', title: 'Lightroom 电影感调色全流程', category: '后期', coverImage: ARTICLE_IMAGES[2], summary: '从曲线到色彩分级，一步步还原那种胶片般的独特质感', content: '电影感调色的核心在于：低饱和度、偏色阴影、柔和对比度。\n\n第一步：基本调整。降低高光，提升阴影，压暗白色，提亮黑色，创造柔和的S型曲线。\n\n第二步：色调曲线。在RGB总曲线中轻轻拉出S型，在红绿蓝通道分别做轻微偏移，营造胶片质感。\n\n第三步：色彩分级。在阴影区域加入青蓝色调（色相200-220），在高光区域加入暖橙色调（色相30-45），这是经典的电影调色组合。\n\n第四步：HSL调整。降低整体饱和度10-20%，适当提升橙色的明度让肤色通透。\n\n第五步：加入暗角和颗粒，增加画面质感和胶片氛围。', createdAt: '2025-05-22T16:00:00Z' },
+      { id: 'ar4', title: '如何选择你的第一支镜头', category: '器材', coverImage: ARTICLE_IMAGES[0], summary: '定焦还是变焦？广角还是长焦？一文帮你理清镜头选择的思路', content: '选择镜头首先要明确拍摄需求：\n\n人像摄影首选85mm f/1.4或50mm f/1.4定焦，大光圈营造梦幻虚化。\n\n风光摄影需要广角如16-35mm，拍大场景；以及长焦如70-200mm，压缩透视拍远景。\n\n纪实/街拍推荐35mm或50mm定焦，视角自然，进可攻退可守。\n\n视频创作24-70mm变焦是万金油选择，覆盖常用焦段。\n\n预算有限的情况下，一支标准变焦(24-70mm或类似)加一支50mm定焦是最佳起步组合。\n\n记住：镜头的投资价值远高于机身，好镜头可以陪伴你很多年。', createdAt: '2025-05-25T11:00:00Z' },
+    ],
+    customCategories: []
+  };
+}
+
+// ==========================================
+// DATA LAYER
+// ==========================================
+let data = { equipment: [], checkout: [], project: [], article: [], customCategories: [] };
+let selectedEquipIds = new Set();
+let instockFilter = 'all';
+let projFilter = 'all';
+let articleFilter = 'all';
+let nextIdNum = 1000;
+let editingEquipmentId = null;
+let editingProjectId = null;
+let editingArticleId = null;
+let tempEquipImage = '';
+let tempProjImage = '';
+let tempArtImage = '';
+let pendingCheckoutIds = [];
+
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        equipment: parsed.equipment || [],
+        checkout: parsed.checkout || [],
+        project: parsed.project || [],
+        article: parsed.article || [],
+        customCategories: parsed.customCategories || [],
+      };
+    }
+  } catch(e) { console.warn('数据加载失败', e); }
+  return getDefaultData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+  } catch(e) {
+    console.warn('保存失败，可能超过存储限制', e);
+    showToast('存储空间不足，请清理部分图片数据', 'error');
+  }
+}
+
+function genId(prefix) { return prefix + (nextIdNum++); }
+
+function initNextIdNum() {
+  var maxNum = 0;
+  ['equipment', 'checkout', 'project', 'article'].forEach(function(key) {
+    data[key].forEach(function(item) {
+      var num = parseInt(item.id.replace(/^[a-z]+/, ''), 10);
+      if (!isNaN(num) && num > maxNum) maxNum = num;
+    });
+  });
+  nextIdNum = maxNum + 1;
+}
+
+function resetAllData() {
+  showDialog('重置所有数据', '这将清空所有操作记录并恢复到初始状态。此操作不可撤销。', true, function() {
+    data = getDefaultData();
+    selectedEquipIds.clear();
+    instockFilter = 'all';
+    projFilter = 'all';
+    articleFilter = 'all';
+    syncEquipmentStatus();
+    initNextIdNum();
+    saveData();
+    renderAll();
+    showToast('数据已恢复为初始状态', 'info');
+  });
+}
+
+// Sync equipment in-stock status based on checkout records
+function syncEquipmentStatus() {
+  const checkedOutIds = new Set(data.checkout.filter(function(c) { return c.status === 'checked-out'; }).map(function(c) { return c.equipmentId; }));
+  data.equipment.forEach(function(eq) {
+    eq.status = checkedOutIds.has(eq.id) ? 'checked-out' : 'in-stock';
+  });
+}
+
+// ==========================================
+// IMAGE UTILITIES
+// ==========================================
+function compressImage(file, maxWidth, quality) {
+  return new Promise(function(resolve) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var w = img.width, h = img.height;
+        if (w > maxWidth || h > maxWidth) {
+          if (w > h) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+          else { w = Math.round(w * maxWidth / h); h = maxWidth; }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function handleImageUpload(fileInput, previewEl, removeBtnEl, tempSetter) {
+  if (!fileInput.files || !fileInput.files[0]) return;
+  var file = fileInput.files[0];
+  compressImage(file, MAX_IMAGE_SIZE, IMAGE_QUALITY).then(function(base64) {
+    tempSetter(base64);
+    previewEl.innerHTML = '<img src="' + base64 + '" alt="预览">';
+    if (removeBtnEl) removeBtnEl.style.display = '';
+  });
+  fileInput.value = '';
+}
+
+// ==========================================
+// TOAST
+// ==========================================
+function showToast(msg, type) {
+  type = type || 'success';
+  var container = document.getElementById('toastContainer');
+  var toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  requestAnimationFrame(function() { toast.classList.add('show'); });
+  setTimeout(function() {
+    toast.classList.remove('show');
+    setTimeout(function() { toast.remove(); }, 300);
+  }, 2500);
+}
+
+// ==========================================
+// DIALOG
+// ==========================================
+var _dialogCallback = null;
+function showDialog(title, msg, isDanger, callback) {
+  document.getElementById('dialogTitle').textContent = title;
+  document.getElementById('dialogMsg').textContent = msg;
+  var btn = document.getElementById('dialogConfirmBtn');
+  btn.className = isDanger ? 'dialog-confirm' : 'dialog-confirm green';
+  btn.textContent = '确认';
+  _dialogCallback = callback;
+  document.getElementById('confirmDialog').classList.add('show');
+}
+function closeDialog() {
+  document.getElementById('confirmDialog').classList.remove('show');
+  _dialogCallback = null;
+}
+function confirmDialogAction() {
+  var cb = _dialogCallback;
+  closeDialog();
+  if (cb) { cb(); }
+}
+
+// ==========================================
+// MODAL
+// ==========================================
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ==========================================
+// NAVIGATION
+// ==========================================
+function navigateTo(pageId) {
+  var tabItems = document.querySelectorAll('.tab-item');
+  var pages = document.querySelectorAll('.page');
+  tabItems.forEach(function(t) { t.classList.remove('active'); });
+  var targetTab = document.querySelector('.tab-item[data-page="' + pageId + '"]');
+  if (targetTab) targetTab.classList.add('active');
+  pages.forEach(function(p) { p.classList.add('hidden'); });
+  var targetPage = document.getElementById(pageId);
+  if (targetPage) { targetPage.classList.remove('hidden'); targetPage.scrollTop = 0; }
+  if (pageId === 'page-instock') {
+    selectedEquipIds.clear();
+    renderInstockList();
+    renderCheckoutBar();
+  }
+  renderAll();
+}
+
+// ==========================================
+// FORMAT HELPERS
+// ==========================================
+function formatDate(isoStr) {
+  if (!isoStr) return '--';
+  var d = new Date(isoStr);
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  var hh = String(d.getHours()).padStart(2, '0');
+  var mi = String(d.getMinutes()).padStart(2, '0');
+  return mm + '/' + dd + ' ' + hh + ':' + mi;
+}
+function formatDateShort(isoStr) {
+  if (!isoStr) return '--';
+  var d = new Date(isoStr);
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  return mm + '/' + dd;
+}
+function toLocalDatetimeStr(isoStr) {
+  if (!isoStr) return '';
+  var d = new Date(isoStr);
+  var y = d.getFullYear();
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  var hh = String(d.getHours()).padStart(2, '0');
+  var mi = String(d.getMinutes()).padStart(2, '0');
+  return y + '-' + mm + '-' + dd + 'T' + hh + ':' + mi;
+}
+function nowISO() { return new Date().toISOString(); }
+function getCatColor(cat) {
+  if (cat === '摄影机') return { color: 'var(--accent)', bg: 'rgba(5,150,105,0.12)' };
+  if (cat === '镜头') return { color: 'var(--text-blue)', bg: 'rgba(94,106,210,0.12)' };
+  if (cat === '稳定器') return { color: '#A371F7', bg: 'rgba(163,113,247,0.12)' };
+  if (cat === '储存卡') return { color: '#3FB950', bg: 'rgba(63,185,80,0.12)' };
+  if (cat === '三脚架') return { color: '#F78166', bg: 'rgba(247,129,102,0.12)' };
+  if (cat === '无人机') return { color: '#79C0FF', bg: 'rgba(121,192,255,0.12)' };
+  if (cat === '滤镜') return { color: '#D2A8FF', bg: 'rgba(210,168,255,0.12)' };
+  if (cat === '灯光') return { color: '#D29922', bg: 'rgba(210,153,34,0.12)' };
+  if (cat === '线材') return { color: '#8B949E', bg: 'rgba(139,148,158,0.12)' };
+  if (cat === '电池') return { color: '#F85149', bg: 'rgba(248,81,73,0.12)' };
+  return { color: 'var(--text-gray)', bg: 'rgba(139,148,158,0.12)' };
+}
+
+// ==========================================
+// RENDER: In-stock Equipment
+// ==========================================
+function renderInstockList() {
+  var searchTerm = (document.getElementById('instockSearch').value || '').toLowerCase();
+  var inStockItems = data.equipment.filter(function(eq) { return eq.status === 'in-stock'; });
+  var filtered = inStockItems.filter(function(eq) {
+    if (instockFilter !== 'all' && eq.category !== instockFilter) return false;
+    if (searchTerm && eq.name.toLowerCase().indexOf(searchTerm) === -1 && eq.model.toLowerCase().indexOf(searchTerm) === -1 && eq.category.toLowerCase().indexOf(searchTerm) === -1) return false;
+    return true;
+  });
+
+  var container = document.getElementById('instockList');
+  var countLabel = document.getElementById('instockCountLabel');
+  countLabel.textContent = '共 ' + filtered.length + ' 件';
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">暂无在库器材</div><div class="empty-desc">点击右下角 + 添加器材</div></div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(function(eq) {
+    var isSelected = selectedEquipIds.has(eq.id);
+    var cc = getCatColor(eq.category);
+    return '<div class="eq-item' + (isSelected ? ' selected' : '') + '">' +
+      '<div class="checkbox" onclick="event.stopPropagation();toggleEquipSelect(\'' + eq.id + '\')"><svg width="12" height="10" viewBox="0 0 12 10"><path d="M1 5.5L4.5 9 11 1" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      '<img src="' + escHtml(eq.image || EQUIP_PLACEHOLDER) + '" alt="" class="eq-thumb" onerror="this.src=\'' + EQUIP_PLACEHOLDER + '\'" onclick="openEquipmentModal(\'' + eq.id + '\')">' +
+      '<div class="flex-1 min-w-0" onclick="openEquipmentModal(\'' + eq.id + '\')">' +
+        '<div style="font-size:14px;font-weight:600;color:var(--text-white)">' + escHtml(eq.name) + '</div>' +
+        '<div style="font-size:11px;color:var(--text-gray);margin-top:1px">' + (eq.category === '摄影机' ? '原生感光' : '规格') + ': ' + escHtml(eq.model) + ' · ' + formatDateShort(eq.createdAt) + '</div>' +
+      '</div>' +
+      '<div class="flex items-center gap-2">' +
+        '<span class="cat-chip" style="background:' + cc.bg + ';color:' + cc.color + '">' + eq.category + '</span>' +
+        '<span class="badge badge-in">在库</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function toggleEquipSelect(id) {
+  var eq = data.equipment.find(function(e) { return e.id === id; });
+  if (!eq || eq.status !== 'in-stock') return;
+  if (selectedEquipIds.has(id)) selectedEquipIds.delete(id);
+  else selectedEquipIds.add(id);
+  renderInstockList();
+  renderCheckoutBar();
+}
+
+function selectAllInstock() {
+  var inStockItems = data.equipment.filter(function(eq) { return eq.status === 'in-stock'; });
+  inStockItems.forEach(function(eq) {
+    if (instockFilter === 'all' || eq.category === instockFilter) selectedEquipIds.add(eq.id);
+  });
+  renderInstockList();
+  renderCheckoutBar();
+}
+
+function deselectAllInstock() {
+  selectedEquipIds.clear();
+  renderInstockList();
+  renderCheckoutBar();
+}
+
+function setInstockFilter(cat, el) {
+  instockFilter = cat;
+  selectedEquipIds.clear();
+  document.querySelectorAll('#instockFilterBar .filter-pill').forEach(function(p) {
+    if (p.dataset.cat === cat) p.classList.add('active');
+    else p.classList.remove('active');
+  });
+  renderInstockList();
+  renderCheckoutBar();
+}
+
+// ==========================================
+// RENDER: Checkout Bar
+// ==========================================
+function renderCheckoutBar() {
+  var bar = document.getElementById('checkoutBar');
+  var fab = document.getElementById('addEquipFab');
+  var isEqPage = !document.getElementById('page-instock').classList.contains('hidden');
+  if (!isEqPage || selectedEquipIds.size === 0) {
+    bar.classList.remove('visible');
+    if (fab) fab.style.display = '';
+    return;
+  }
+  bar.classList.add('visible');
+  if (fab) fab.style.display = 'none';
+  document.getElementById('checkoutCount').textContent = '已选 ' + selectedEquipIds.size + ' 件';
+  var ongoingProjects = data.project.filter(function(p) { return p.status === 'ongoing'; });
+  var select = document.getElementById('projectSelect');
+  select.innerHTML = '<option value="">选择已有项目...</option>' +
+    ongoingProjects.map(function(p) { return '<option value="' + p.id + '">' + escHtml(p.name) + '</option>'; }).join('');
+  updateCheckoutButton();
+}
+
+function onProjectSelectChange() {
+  if (document.getElementById('projectSelect').value) {
+    document.getElementById('newProjectInput').value = '';
+  }
+  updateCheckoutButton();
+}
+
+function onNewProjectInput() {
+  if (document.getElementById('newProjectInput').value.trim()) {
+    document.getElementById('projectSelect').value = '';
+  }
+  updateCheckoutButton();
+}
+
+function onCheckoutNewProjectInput() {
+  if (document.getElementById('checkoutNewProjectInput').value.trim()) {
+    document.getElementById('checkoutProjectSelect').value = '';
+  }
+}
+
+function updateCheckoutButton() {
+  var btn = document.getElementById('checkoutBtn');
+  var select = document.getElementById('projectSelect');
+  var input = document.getElementById('newProjectInput');
+  var hasEquip = selectedEquipIds.size > 0;
+  var hasProject = select.value !== '' || input.value.trim() !== '';
+  if (hasEquip && hasProject) {
+    btn.disabled = false;
+    btn.textContent = '确定出库';
+  } else {
+    btn.disabled = true;
+    btn.textContent = !hasEquip ? '请先勾选器材' : '请先关联项目';
+  }
+}
+
+// Handle inline checkout bar action
+function handleCheckout() {
+  var select = document.getElementById('projectSelect');
+  var input = document.getElementById('newProjectInput');
+  if (selectedEquipIds.size === 0) { showToast('请先勾选需要出库的器材', 'error'); return; }
+  if (!select.value && !input.value.trim()) { showToast('请选择或输入关联项目', 'error'); return; }
+
+  // Open checkout modal
+  pendingCheckoutIds = Array.from(selectedEquipIds);
+  var previewHtml = pendingCheckoutIds.map(function(id) {
+    var eq = data.equipment.find(function(e) { return e.id === id; });
+    return eq ? '<div style="padding:3px 0">· ' + escHtml(eq.name) + '</div>' : '';
+  }).join('');
+  document.getElementById('checkoutEquipPreview').innerHTML = '将出库以下器材：<div style="margin-top:4px;color:var(--text-white);font-weight:500">' + previewHtml + '</div>';
+
+  // Populate project dropdown
+  var ongoingProjects = data.project.filter(function(p) { return p.status === 'ongoing'; });
+  var checkoutSelect = document.getElementById('checkoutProjectSelect');
+  checkoutSelect.innerHTML = '<option value="">选择已有项目...</option>' +
+    ongoingProjects.map(function(p) { return '<option value="' + p.id + '">' + escHtml(p.name) + '</option>'; }).join('');
+  if (select.value) checkoutSelect.value = select.value;
+  document.getElementById('checkoutNewProjectInput').value = input.value.trim();
+
+  // Set default checkout time
+  var now = new Date();
+  var y = now.getFullYear();
+  var mm = String(now.getMonth() + 1).padStart(2, '0');
+  var dd = String(now.getDate()).padStart(2, '0');
+  var hh = String(now.getHours()).padStart(2, '0');
+  var mi = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('checkoutTimeInput').value = y + '-' + mm + '-' + dd + 'T' + hh + ':' + mi;
+
+  openModal('checkoutModal');
+}
+
+function confirmCheckout() {
+  var selectVal = document.getElementById('checkoutProjectSelect').value;
+  var newProjName = document.getElementById('checkoutNewProjectInput').value.trim();
+  var checkoutTimeVal = document.getElementById('checkoutTimeInput').value;
+  var checkoutTime = checkoutTimeVal ? new Date(checkoutTimeVal).toISOString() : nowISO();
+
+  if (!selectVal && !newProjName) { showToast('请选择或输入关联项目', 'error'); return; }
+
+  var projectId, projectName;
+  if (newProjName) {
+    projectId = genId('pr');
+    projectName = newProjName;
+    data.project.push({
+      id: projectId, name: newProjName, coverImage: PROJ_IMAGES[Math.floor(Math.random() * PROJ_IMAGES.length)],
+      date: checkoutTime.split('T')[0], equipmentIds: [], status: 'ongoing', note: '', createdAt: nowISO()
+    });
+  } else {
+    projectId = selectVal;
+    var p = data.project.find(function(pr) { return pr.id === projectId; });
+    projectName = p ? p.name : '';
+    if (p && p.status === 'completed') { p.status = 'ongoing'; }
+  }
+
+  pendingCheckoutIds.forEach(function(equipId) {
+    var eq = data.equipment.find(function(e) { return e.id === equipId; });
+    if (!eq) return;
+    eq.status = 'checked-out';
+    data.checkout.push({
+      id: genId('co'), equipmentId: equipId, equipmentName: eq.name, equipmentModel: eq.model,
+      equipmentImage: eq.image, category: eq.category, projectId: projectId, projectName: projectName,
+      checkoutTime: checkoutTime, returnTime: null, status: 'checked-out'
+    });
+    // Update project equipmentIds
+    var proj = data.project.find(function(pr) { return pr.id === projectId; });
+    if (proj && proj.equipmentIds.indexOf(equipId) === -1) { proj.equipmentIds.push(equipId); }
+  });
+
+  var count = pendingCheckoutIds.length;
+  selectedEquipIds.clear();
+  pendingCheckoutIds = [];
+  document.getElementById('projectSelect').value = '';
+  document.getElementById('newProjectInput').value = '';
+
+  closeModal('checkoutModal');
+  saveData();
+  renderAll();
+  showToast('✅ 出库成功！' + count + '件器材 →「' + projectName + '」');
+}
+
+// ==========================================
+// EQUIPMENT CRUD
+// ==========================================
+function openEquipmentModal(eqId) {
+  editingEquipmentId = eqId || null;
+  tempEquipImage = '';
+  var title = document.getElementById('equipmentModalTitle');
+  var deleteBtn = document.getElementById('eqDeleteBtn');
+
+  if (eqId) {
+    title.textContent = '编辑器材';
+    deleteBtn.style.display = '';
+    var eq = data.equipment.find(function(e) { return e.id === eqId; });
+    if (!eq) return;
+    document.getElementById('eqNameInput').value = eq.name;
+    document.getElementById('eqModelInput').value = eq.model;
+    document.getElementById('eqCategoryInput').value = eq.category;
+    document.getElementById('eqNoteInput').value = eq.note;
+    tempEquipImage = eq.image || '';
+    if (eq.image) {
+      document.getElementById('eqImagePreview').innerHTML = '<img src="' + escHtml(eq.image) + '" alt="预览">';
+      document.getElementById('eqImageRemoveBtn').style.display = '';
+    } else {
+      resetEquipImagePreview();
+    }
+  } else {
+    title.textContent = '新增器材';
+    deleteBtn.style.display = 'none';
+    document.getElementById('eqNameInput').value = '';
+    document.getElementById('eqModelInput').value = '';
+    document.getElementById('eqCategoryInput').value = '摄影机';
+    document.getElementById('eqNoteInput').value = '';
+    tempEquipImage = '';
+    resetEquipImagePreview();
+  }
+  clearFormErrors('equipmentModal');
+  updateModelLabel();
+  openModal('equipmentModal');
+}
+
+function resetEquipImagePreview() {
+  document.getElementById('eqImagePreview').innerHTML =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="upload-hint">上传</span>';
+  document.getElementById('eqImageRemoveBtn').style.display = 'none';
+}
+
+function handleEquipImageUpload(input) {
+  handleImageUpload(input, document.getElementById('eqImagePreview'), document.getElementById('eqImageRemoveBtn'), function(b64) { tempEquipImage = b64; });
+}
+function removeEquipImage() { tempEquipImage = ''; resetEquipImagePreview(); }
+
+function saveEquipment() {
+  var name = document.getElementById('eqNameInput').value.trim();
+  var model = document.getElementById('eqModelInput').value.trim();
+  var category = document.getElementById('eqCategoryInput').value;
+  var note = document.getElementById('eqNoteInput').value.trim();
+
+  // Validation
+  var valid = true;
+  if (!name) { document.getElementById('eqNameGroup').classList.add('error'); valid = false; }
+  else { document.getElementById('eqNameGroup').classList.remove('error'); }
+  if (!valid) return;
+
+  if (editingEquipmentId) {
+    var eq = data.equipment.find(function(e) { return e.id === editingEquipmentId; });
+    if (eq) {
+      eq.name = name; eq.model = model; eq.category = category; eq.note = note;
+      if (tempEquipImage) eq.image = tempEquipImage;
+      else if (tempEquipImage === '' && eq.image && !document.querySelector('#eqImagePreview img')) eq.image = '';
+      // Also update checkout records with same equipmentId
+      data.checkout.forEach(function(c) {
+        if (c.equipmentId === editingEquipmentId) {
+          c.equipmentName = name; c.equipmentModel = model; c.category = category;
+          if (tempEquipImage) c.equipmentImage = tempEquipImage;
+        }
+      });
+    }
+    showToast('器材信息已更新');
+  } else {
+    var newEq = {
+      id: genId('eq'), name: name, model: model, category: category,
+      image: tempEquipImage || EQUIP_IMAGES[Math.floor(Math.random() * EQUIP_IMAGES.length)],
+      note: note, createdAt: nowISO(), status: 'in-stock'
+    };
+    data.equipment.push(newEq);
+    showToast('✅ 器材已添加');
+  }
+
+  closeModal('equipmentModal');
+  saveData();
+  renderAll();
+}
+
+function deleteEquipment() {
+  if (!editingEquipmentId) return;
+  var eq = data.equipment.find(function(e) { return e.id === editingEquipmentId; });
+  if (!eq) return;
+  showDialog('删除器材', '确定删除「' + eq.name + '」吗？此操作不可撤销。', true, function() {
+    // Remove equipment
+    data.equipment = data.equipment.filter(function(e) { return e.id !== editingEquipmentId; });
+    // Remove related checkout records
+    data.checkout = data.checkout.filter(function(c) { return c.equipmentId !== editingEquipmentId; });
+    // Remove from project equipmentIds
+    data.project.forEach(function(p) {
+      p.equipmentIds = p.equipmentIds.filter(function(eid) { return eid !== editingEquipmentId; });
+    });
+    // Check if any ongoing projects now have empty equipment and should be completed
+    data.project.forEach(function(p) {
+      if (p.status === 'ongoing' && p.equipmentIds.length === 0) {
+        p.status = 'completed';
+      }
+    });
+    closeModal('equipmentModal');
+    saveData();
+    syncEquipmentStatus();
+    renderAll();
+    showToast('器材已删除');
+  });
+}
+
+// ==========================================
+// RENDER: Checkout Records
+// ==========================================
+function renderCheckoutList() {
+  var activeCheckouts = data.checkout.filter(function(c) { return c.status === 'checked-out'; });
+  activeCheckouts.sort(function(a, b) { return (b.checkoutTime || '').localeCompare(a.checkoutTime || ''); });
+
+  // Group by project
+  var projectMap = {};
+  activeCheckouts.forEach(function(c) {
+    var key = c.projectId || '__no_project__';
+    if (!projectMap[key]) { projectMap[key] = { projectName: c.projectName, projectId: c.projectId, items: [], latestTime: c.checkoutTime }; }
+    projectMap[key].items.push(c);
+    if (c.checkoutTime > projectMap[key].latestTime) projectMap[key].latestTime = c.checkoutTime;
+  });
+  // Sort projects by latest checkout time desc
+  var projectGroups = Object.keys(projectMap).map(function(k) { return projectMap[k]; });
+  projectGroups.sort(function(a, b) { return (b.latestTime || '').localeCompare(a.latestTime || ''); });
+
+  var container = document.getElementById('checkoutList');
+  if (activeCheckouts.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">暂无出库记录</div><div class="empty-desc">在在库页勾选器材并出库后，记录将显示在此处</div></div>';
+    return;
+  }
+
+  container.innerHTML = projectGroups.map(function(group) {
+    var proj = data.project.find(function(p) { return p.id === group.projectId; });
+    var isOngoing = proj && proj.status === 'ongoing';
+    var itemCount = group.items.length;
+    var equipHtml = group.items.map(function(c) {
+      var cc = getCatColor(c.category);
+      return '<div class="flex items-center gap-2 py-1.5" style="cursor:pointer" onclick="event.stopPropagation();openEquipmentModal(\'' + c.equipmentId + '\')">' +
+        '<img src="' + escHtml(c.equipmentImage || EQUIP_PLACEHOLDER) + '" alt="" style="width:32px;height:32px;border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.src=\'' + EQUIP_PLACEHOLDER + '\'">' +
+        '<div class="flex-1 min-w-0">' +
+          '<span style="font-size:13px;font-weight:500;color:var(--text-white)">' + escHtml(c.equipmentName) + '</span>' +
+          '<span style="font-size:10px;color:var(--text-gray);margin-left:6px">' + (c.category === '摄影机' ? '原生感光' : '规格') + ': ' + escHtml(c.equipmentModel) + '</span>' +
+        '</div>' +
+        '<span class="cat-chip" style="background:' + cc.bg + ';color:' + cc.color + ';font-size:10px">' + c.category + '</span>' +
+        '<button class="btn-return" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();returnEquipment(\'' + c.id + '\')">归还</button>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="rounded-[12px] p-3" style="background:var(--card);border:1px solid var(--border-light)">' +
+      '<div class="flex items-center justify-between mb-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<span style="font-size:15px;font-weight:600;color:var(--text-white)">📁 ' + escHtml(group.projectName) + '</span>' +
+          '<span style="font-size:11px;color:var(--text-gray)">' + itemCount + '件器材</span>' +
+        '</div>' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="badge' + (isOngoing ? ' badge-out' : ' badge-done') + '">' + (isOngoing ? '出库中' : '已完成') + '</span>' +
+          (isOngoing ? '<button class="btn-return" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();returnAllEquipment(\'' + group.projectId + '\')">全部归还</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:11px;color:#484F58;margin-bottom:6px">出库时间: ' + formatDate(group.latestTime) + '</div>' +
+      '<div style="border-top:1px solid var(--border-light);padding-top:6px">' + equipHtml + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function returnEquipment(checkoutId) {
+  var c = data.checkout.find(function(co) { return co.id === checkoutId; });
+  if (!c) return;
+  showDialog('确认归还入库', '确定将「' + c.equipmentName + '」归还入库吗？\n关联项目：' + c.projectName, false, function() {
+    // Mark as returned
+    c.status = 'returned';
+    c.returnTime = nowISO();
+
+    // Set equipment back to in-stock
+    var eq = data.equipment.find(function(e) { return e.id === c.equipmentId; });
+    if (eq) eq.status = 'in-stock';
+
+    // Check if all equipment in project has been returned
+    var proj = data.project.find(function(p) { return p.id === c.projectId; });
+    if (proj && proj.status === 'ongoing') {
+      var stillOut = data.checkout.some(function(co) {
+        return co.projectId === c.projectId && co.status === 'checked-out';
+      });
+      if (!stillOut) {
+        proj.status = 'completed';
+        showToast('✅「' + c.equipmentName + '」已归还，项目「' + proj.name + '」所有器材已归还，项目标记为已完成');
+      } else {
+        showToast('✅「' + c.equipmentName + '」已归还入库');
+      }
+    } else {
+      showToast('✅「' + c.equipmentName + '」已归还入库');
+    }
+
+    saveData();
+    renderAll();
+  });
+}
+
+function returnAllEquipment(projectId) {
+  var proj = data.project.find(function(p) { return p.id === projectId; });
+  if (!proj) return;
+  var projectCheckouts = data.checkout.filter(function(c) {
+    return c.projectId === projectId && c.status === 'checked-out';
+  });
+  if (projectCheckouts.length === 0) {
+    showToast('该项目没有需要归还的器材', 'info');
+    return;
+  }
+  showDialog('确认全部归还', '确定将项目「' + proj.name + '」中的 ' + projectCheckouts.length + ' 件器材全部归还入库吗？', false, function() {
+    projectCheckouts.forEach(function(c) {
+      c.status = 'returned';
+      c.returnTime = nowISO();
+      var eq = data.equipment.find(function(e) { return e.id === c.equipmentId; });
+      if (eq) eq.status = 'in-stock';
+    });
+    // Check if project should be marked completed
+    var stillOut = data.checkout.some(function(co) {
+      return co.projectId === projectId && co.status === 'checked-out';
+    });
+    if (!stillOut) {
+      proj.status = 'completed';
+    }
+    saveData();
+    renderAll();
+    showToast('✅ 项目「' + proj.name + '」全部器材已归还入库');
+  });
+}
+
+// ==========================================
+// RENDER: Projects
+// ==========================================
+function renderProjectList() {
+  var searchTerm = (document.getElementById('projSearch') ? document.getElementById('projSearch').value : '').toLowerCase();
+  var filtered = data.project;
+  if (projFilter !== 'all') {
+    filtered = filtered.filter(function(p) { return p.status === projFilter; });
+  }
+  if (searchTerm) {
+    filtered = filtered.filter(function(p) {
+      return p.name.toLowerCase().indexOf(searchTerm) !== -1 || (p.note && p.note.toLowerCase().indexOf(searchTerm) !== -1);
+    });
+  }
+  // Sort by createdAt desc (newest first)
+  filtered = filtered.slice().sort(function(a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
+
+  var container = document.getElementById('projectsList');
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎬</div><div class="empty-title">暂无拍摄项目</div><div class="empty-desc">出库器材时会自动创建拍摄项目</div></div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(function(p) {
+    var isCompleted = p.status === 'completed';
+    // Get equipment details
+    var equipList = p.equipmentIds.map(function(eid) {
+      return data.equipment.find(function(e) { return e.id === eid; });
+    }).filter(Boolean);
+
+    // Category stats
+    var catMap = {};
+    equipList.forEach(function(e) { catMap[e.category] = (catMap[e.category] || 0) + 1; });
+    var catChips = Object.keys(catMap).map(function(cat) {
+      var cc = getCatColor(cat);
+      return '<span class="cat-chip" style="background:' + cc.bg + ';color:' + cc.color + '">' + cat + ' ×' + catMap[cat] + '</span>';
+    }).join('');
+
+    var equipRows = equipList.map(function(eq) {
+      // For completed projects, show equipment as "在库"; for ongoing projects, reflect actual status
+      var eqStatus = isCompleted ? '在库' : (eq.status === 'checked-out' ? '出库中' : '在库');
+      var stColor = (isCompleted || eq.status !== 'checked-out') ? 'color:#8B909A;background:rgba(139,148,158,0.08)' : 'color:#D29922;background:rgba(210,153,34,0.12)';
+      return '<div class="equip-row"><span class="eqn" style="color:' + (isCompleted ? '#8B909A' : '#E6EDF3') + ';font-size:13px;font-weight:500">' + escHtml(eq.name) + '</span><span style="font-size:11px;color:#8B909A">' + eq.category + '</span><span class="badge" style="' + stColor + ';font-size:10px;padding:1px 6px">' + eqStatus + '</span></div>';
+    }).join('');
+
+    return '<div class="proj-card' + (isCompleted ? ' completed' : '') + '" onclick="openProjectModal(\'' + p.id + '\')">' +
+      '<img src="' + escHtml(p.coverImage || PROJ_COVER_PLACEHOLDER) + '" alt="" class="proj-cover" onerror="this.src=\'' + PROJ_COVER_PLACEHOLDER + '\'">' +
+      '<div class="proj-body">' +
+        '<div class="flex items-center justify-between">' +
+          '<h3 style="font-size:14px;font-weight:600;color:' + (isCompleted ? 'var(--text-gray)' : 'var(--text-white)') + '">' + escHtml(p.name) + '</h3>' +
+          '<span class="badge' + (isCompleted ? ' badge-done' : ' badge-shooting') + '" style="font-size:10px">' + (isCompleted ? '已完成' : '进行中') + '</span>' +
+        '</div>' +
+        '<p style="font-size:11px;color:var(--text-gray)" class="mt-0.5">' + (p.date || '--') + '</p>' +
+        (p.note ? '<p style="font-size:11px;color:var(--text-gray);margin-top:2px;opacity:0.7">' + escHtml(p.note) + '</p>' : '') +
+        '<div class="flex gap-1.5 mt-1.5 flex-wrap">' + catChips + '</div>' +
+        '<div class="mt-2" onclick="event.stopPropagation()">' +
+          '<div class="collapse-header" style="height:30px" onclick="toggleCollapse(this)">' +
+            '<svg class="chevron" width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="#8B909A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '<span class="collapse-title" style="font-size:11px">关联器材 (' + equipList.length + '件)</span>' +
+          '</div>' +
+          '<div class="collapse-body">' + equipRows + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function setProjFilter(filter, el) {
+  projFilter = filter;
+  document.querySelectorAll('#projFilterBar .filter-pill').forEach(function(p) {
+    if (p.dataset.status === filter) p.classList.add('active');
+    else p.classList.remove('active');
+  });
+  renderProjectList();
+}
+
+function toggleCollapse(header) {
+  var body = header.nextElementSibling;
+  var isOpen = header.classList.contains('open');
+  if (isOpen) { header.classList.remove('open'); body.classList.remove('open'); }
+  else { header.classList.add('open'); body.classList.add('open'); }
+}
+
+// ==========================================
+// PROJECT EDIT
+// ==========================================
+function openProjectModal(projId) {
+  editingProjectId = projId || null;
+  tempProjImage = '';
+  var proj = data.project.find(function(p) { return p.id === projId; });
+  if (!proj) return;
+
+  document.getElementById('projectModalTitle').textContent = '编辑项目';
+  document.getElementById('projNameInput').value = proj.name;
+  document.getElementById('projDateInput').value = proj.date || '';
+  document.getElementById('projNoteInput').value = proj.note || '';
+  tempProjImage = proj.coverImage || '';
+  if (proj.coverImage) {
+    document.getElementById('projImagePreview').innerHTML = '<img src="' + escHtml(proj.coverImage) + '" alt="预览">';
+    document.getElementById('projImageRemoveBtn').style.display = '';
+  } else {
+    resetProjImagePreview();
+  }
+  clearFormErrors('projectModal');
+  openModal('projectModal');
+}
+
+function resetProjImagePreview() {
+  document.getElementById('projImagePreview').innerHTML =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="upload-hint">上传</span>';
+  document.getElementById('projImageRemoveBtn').style.display = 'none';
+}
+
+function handleProjectImageUpload(input) {
+  handleImageUpload(input, document.getElementById('projImagePreview'), document.getElementById('projImageRemoveBtn'), function(b64) { tempProjImage = b64; });
+}
+function removeProjectImage() { tempProjImage = ''; resetProjImagePreview(); }
+
+function saveProject() {
+  var name = document.getElementById('projNameInput').value.trim();
+  var dateVal = document.getElementById('projDateInput').value;
+  var note = document.getElementById('projNoteInput').value.trim();
+
+  if (!name) { document.getElementById('projNameGroup').classList.add('error'); return; }
+  document.getElementById('projNameGroup').classList.remove('error');
+
+  var proj = data.project.find(function(p) { return p.id === editingProjectId; });
+  if (proj) {
+    proj.name = name; proj.date = dateVal; proj.note = note;
+    if (tempProjImage) proj.coverImage = tempProjImage;
+    else if (tempProjImage === '' && proj.coverImage && !document.querySelector('#projImagePreview img')) proj.coverImage = '';
+    // Also update checkout records
+    data.checkout.forEach(function(c) {
+      if (c.projectId === editingProjectId) c.projectName = name;
+    });
+  }
+
+  closeModal('projectModal');
+  saveData();
+  renderAll();
+  showToast('项目信息已更新');
+}
+
+// ==========================================
+// ARTICLE CRUD
+// ==========================================
+function openArticleModal(articleId) {
+  editingArticleId = articleId || null;
+  tempArtImage = '';
+
+  if (articleId) {
+    var art = data.article.find(function(a) { return a.id === articleId; });
+    if (!art) return;
+    document.getElementById('articleModalTitle').textContent = '编辑文章';
+    document.getElementById('artDeleteBtn').style.display = '';
+    document.getElementById('artTitleInput').value = art.title;
+    document.getElementById('artCategoryInput').value = art.category;
+    document.getElementById('artSummaryInput').value = art.summary;
+    document.getElementById('artContentInput').value = art.content;
+    tempArtImage = art.coverImage || '';
+    if (art.coverImage) {
+      document.getElementById('artImagePreview').innerHTML = '<img src="' + escHtml(art.coverImage) + '" alt="预览">';
+      document.getElementById('artImageRemoveBtn').style.display = '';
+    } else {
+      resetArtImagePreview();
+    }
+  } else {
+    document.getElementById('articleModalTitle').textContent = '新增文章';
+    document.getElementById('artDeleteBtn').style.display = 'none';
+    document.getElementById('artTitleInput').value = '';
+    document.getElementById('artCategoryInput').value = '技巧';
+    document.getElementById('artSummaryInput').value = '';
+    document.getElementById('artContentInput').value = '';
+    tempArtImage = '';
+    resetArtImagePreview();
+  }
+  clearFormErrors('articleModal');
+  openModal('articleModal');
+}
+
+function resetArtImagePreview() {
+  document.getElementById('artImagePreview').innerHTML =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="2" stroke="#8B949E" stroke-width="1.5"/><circle cx="8.5" cy="8.5" r="1.5" stroke="#8B949E" stroke-width="1.5"/><path d="M21 15l-5-5L5 21" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="upload-hint">上传</span>';
+  document.getElementById('artImageRemoveBtn').style.display = 'none';
+}
+
+function handleArticleImageUpload(input) {
+  handleImageUpload(input, document.getElementById('artImagePreview'), document.getElementById('artImageRemoveBtn'), function(b64) { tempArtImage = b64; });
+}
+function removeArticleImage() { tempArtImage = ''; resetArtImagePreview(); }
+
+function saveArticle() {
+  var title = document.getElementById('artTitleInput').value.trim();
+  var category = document.getElementById('artCategoryInput').value;
+  var summary = document.getElementById('artSummaryInput').value.trim();
+  var content = document.getElementById('artContentInput').value.trim();
+
+  if (!title) { document.getElementById('artTitleGroup').classList.add('error'); return; }
+  document.getElementById('artTitleGroup').classList.remove('error');
+
+  if (editingArticleId) {
+    var art = data.article.find(function(a) { return a.id === editingArticleId; });
+    if (art) {
+      art.title = title; art.category = category; art.summary = summary; art.content = content;
+      if (tempArtImage) art.coverImage = tempArtImage;
+      else if (tempArtImage === '' && art.coverImage && !document.querySelector('#artImagePreview img')) art.coverImage = '';
+    }
+    showToast('文章已更新');
+  } else {
+    data.article.push({
+      id: genId('ar'), title: title, category: category,
+      coverImage: tempArtImage || ARTICLE_IMAGES[Math.floor(Math.random() * ARTICLE_IMAGES.length)],
+      summary: summary || title, content: content, createdAt: nowISO()
+    });
+    showToast('✅ 文章已发布');
+  }
+
+  closeModal('articleModal');
+  saveData();
+  renderArticleList();
+}
+
+function deleteArticle() {
+  if (!editingArticleId) return;
+  var art = data.article.find(function(a) { return a.id === editingArticleId; });
+  if (!art) return;
+  showDialog('删除文章', '确定删除「' + art.title + '」吗？此操作不可撤销。', true, function() {
+    data.article = data.article.filter(function(a) { return a.id !== editingArticleId; });
+    closeModal('articleModal');
+    saveData();
+    renderArticleList();
+    showToast('文章已删除');
+  });
+}
+
+function viewArticle(articleId) {
+  var art = data.article.find(function(a) { return a.id === articleId; });
+  if (!art) return;
+  document.getElementById('articleDetailTitle').textContent = art.title;
+  var html = '';
+  if (art.coverImage) {
+    html += '<img src="' + escHtml(art.coverImage) + '" alt="" style="width:100%;border-radius:10px;margin-bottom:14px;max-height:200px;object-fit:cover" onerror="this.style.display=\'none\'">';
+  }
+  html += '<div style="margin-bottom:8px"><span class="cat-chip" style="background:rgba(5,150,105,0.12);color:var(--accent)">' + escHtml(art.category) + '</span> <span style="font-size:11px;color:#484F58;margin-left:6px">' + formatDate(art.createdAt) + '</span></div>';
+  if (art.summary) {
+    html += '<p style="font-size:13px;color:var(--accent);margin-bottom:12px;font-weight:500">' + escHtml(art.summary) + '</p>';
+  }
+  html += '<div style="white-space:pre-wrap">' + escHtml(art.content) + '</div>';
+  html += '<div style="margin-top:16px;text-align:center"><button class="btn-secondary" onclick="closeModal(\'articleDetailModal\');openArticleModal(\'' + art.id + '\')" style="display:inline-block;width:auto;padding:8px 20px">编辑此文章</button></div>';
+  document.getElementById('articleDetailContent').innerHTML = html;
+  openModal('articleDetailModal');
+}
+
+// ==========================================
+// RENDER: Articles
+// ==========================================
+function renderArticleList() {
+  var searchTerm = (document.getElementById('articleSearch') ? document.getElementById('articleSearch').value : '').toLowerCase();
+  var filtered = data.article;
+  if (articleFilter !== 'all') {
+    filtered = filtered.filter(function(a) { return a.category === articleFilter; });
+  }
+  if (searchTerm) {
+    filtered = filtered.filter(function(a) {
+      return a.title.toLowerCase().indexOf(searchTerm) !== -1 || (a.summary && a.summary.toLowerCase().indexOf(searchTerm) !== -1);
+    });
+  }
+
+  var container = document.getElementById('articleList');
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📖</div><div class="empty-title">暂无文章</div><div class="empty-desc">点击右上角 + 发布新文章</div></div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(function(a) {
+    var catColor = a.category === '技巧' ? 'var(--accent)' : a.category === '器材' ? 'var(--text-blue)' : a.category === '后期' ? '#D29922' : 'var(--text-gray)';
+    var catBg = a.category === '技巧' ? 'rgba(5,150,105,0.12)' : a.category === '器材' ? 'rgba(94,106,210,0.12)' : a.category === '后期' ? 'rgba(210,153,34,0.12)' : 'rgba(139,148,158,0.12)';
+    return '<div class="article-card" onclick="viewArticle(\'' + a.id + '\')">' +
+      '<img src="' + escHtml(a.coverImage || ARTICLE_IMAGES[0]) + '" alt="" class="article-cover" onerror="this.src=\'' + ARTICLE_IMAGES[0] + '\'">' +
+      '<div class="p-3">' +
+        '<h3 style="font-size:14px;font-weight:600;color:var(--text-white)">' + escHtml(a.title) + '</h3>' +
+        '<p style="font-size:11px;color:var(--text-gray);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" class="mt-0.5">' + escHtml(a.summary) + '</p>' +
+        '<div class="flex gap-1 mt-2">' +
+          '<span class="cat-chip" style="background:' + catBg + ';color:' + catColor + ';font-size:10px">' + escHtml(a.category) + '</span>' +
+          '<span style="font-size:10px;color:#484F58;margin-left:auto">' + formatDateShort(a.createdAt) + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function setArticleFilter(cat, el) {
+  articleFilter = cat;
+  document.querySelectorAll('#articleFilterBar .filter-pill').forEach(function(p) {
+    if (p.dataset.cat === cat) p.classList.add('active');
+    else p.classList.remove('active');
+  });
+  renderArticleList();
+}
+
+// ==========================================
+// UTILITY
+// ==========================================
+function escHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function clearFormErrors(modalId) {
+  document.querySelectorAll('#' + modalId + ' .form-group').forEach(function(g) { g.classList.remove('error'); });
+}
+
+// ==========================================
+// RENDER ALL
+// ==========================================
+function renderAll() {
+  renderCategoryPills();
+  renderCategorySelect();
+  renderInstockList();
+  renderCheckoutBar();
+  renderCheckoutList();
+  renderProjectList();
+  renderArticleList();
+}
+
+// ==========================================
+// DYNAMIC CATEGORIES
+// ==========================================
+function renderCategoryPills() {
+  var bar = document.getElementById('instockFilterBar');
+  if (!bar) return;
+  var cats = getAllCategories();
+  var html = '<div class="filter-pill' + (instockFilter === 'all' ? ' active' : '') + '" data-cat="all" onclick="setInstockFilter(\'all\',this)">全部</div>';
+  cats.forEach(function(cat) {
+    html += '<div class="filter-pill' + (instockFilter === cat ? ' active' : '') + '" data-cat="' + escHtml(cat) + '" onclick="setInstockFilter(\'' + escHtml(cat) + '\',this)">' + escHtml(cat) + '</div>';
+  });
+  html += '<div class="filter-pill" style="color:var(--accent);border-style:dashed" onclick="showAddCategoryDialog()">+</div>';
+  bar.innerHTML = html;
+}
+
+function renderCategorySelect() {
+  var sel = document.getElementById('eqCategoryInput');
+  if (!sel) return;
+  var currentVal = sel.value;
+  var cats = getAllCategories();
+  var html = '';
+  cats.forEach(function(cat) {
+    html += '<option value="' + escHtml(cat) + '">' + escHtml(cat) + '</option>';
+  });
+  sel.innerHTML = html;
+  if (currentVal && cats.indexOf(currentVal) !== -1) {
+    sel.value = currentVal;
+  } else if (cats.length > 0) {
+    sel.value = cats[0];
+  }
+  updateModelLabel();
+}
+
+// Dynamic label: "原生感光" only for 摄影机, "规格参数" for others
+function updateModelLabel() {
+  var cat = document.getElementById('eqCategoryInput').value;
+  var label = document.getElementById('eqModelLabel');
+  var input = document.getElementById('eqModelInput');
+  if (cat === '摄影机') {
+    label.textContent = '原生感光';
+    input.placeholder = '如：Dual Base ISO 800/4000';
+  } else if (cat === '镜头') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：70-200mm F2.8 GM II';
+  } else if (cat === '稳定器') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：承重4.5kg';
+  } else if (cat === '三脚架') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：碳纤维 最大高度170cm';
+  } else if (cat === '无人机') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：4K 60fps 续航30min';
+  } else if (cat === '储存卡') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：128GB CFexpress Type A';
+  } else if (cat === '滤镜') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：ND 0.9 77mm';
+  } else if (cat === '灯光') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：300W CRI 96+';
+  } else if (cat === '线材') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：HDMI 2.1 1.5m';
+  } else if (cat === '电池') {
+    label.textContent = '规格参数';
+    input.placeholder = '如：NP-FZ100 2280mAh';
+  } else {
+    label.textContent = '规格参数';
+    input.placeholder = '输入规格参数...';
+  }
+}
+
+function onCategoryChange() {
+  updateModelLabel();
+}
+
+function showAddCategoryDialog() {
+  document.getElementById('newCategoryInput').value = '';
+  document.getElementById('addCategoryDialog').classList.add('show');
+  setTimeout(function() { document.getElementById('newCategoryInput').focus(); }, 100);
+}
+
+function closeAddCategoryDialog() {
+  document.getElementById('addCategoryDialog').classList.remove('show');
+}
+
+function confirmAddCategory() {
+  var name = document.getElementById('newCategoryInput').value.trim();
+  if (!name) {
+    showToast('请输入分类名称', 'error');
+    return;
+  }
+  var cats = getAllCategories();
+  if (cats.indexOf(name) !== -1) {
+    showToast('该分类已存在', 'error');
+    return;
+  }
+  if (!data.customCategories) data.customCategories = [];
+  data.customCategories.push(name);
+  saveData();
+  closeAddCategoryDialog();
+  renderCategoryPills();
+  renderCategorySelect();
+  showToast('分类「' + name + '」已添加', 'success');
+}
+
+// ==========================================
+// INIT
+// ==========================================
+(function() {
+  data = loadData();
+  syncEquipmentStatus();
+  initNextIdNum();
+  saveData();
+
+  var phoneFrame = document.getElementById('phoneFrame');
+  var tabItems = document.querySelectorAll('.tab-item');
+  var pages = document.querySelectorAll('.page');
+
+  // Tab navigation
+  tabItems.forEach(function(item) {
+    item.addEventListener('click', function() {
+      navigateTo(item.dataset.page);
+    });
+  });
+
+  // Responsive scaling
+  function scalePhone() {
+    var ww = window.innerWidth;
+    var wh = window.innerHeight;
+    if (ww <= 420 || wh <= 812) {
+      phoneFrame.style.transform = 'none';
+      phoneFrame.style.width = '100vw';
+      phoneFrame.style.height = '100vh';
+      phoneFrame.style.borderRadius = '0';
+    } else {
+      var scale = Math.min((ww * 0.85) / 375, (wh * 0.9) / 812);
+      phoneFrame.style.width = '375px';
+      phoneFrame.style.height = '812px';
+      phoneFrame.style.borderRadius = '36px';
+      phoneFrame.style.transform = 'scale(' + scale + ')';
+    }
+  }
+  window.addEventListener('resize', scalePhone);
+  scalePhone();
+
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) {
+        overlay.classList.remove('show');
+      }
+    });
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
