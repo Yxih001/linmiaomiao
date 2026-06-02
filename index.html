@@ -128,17 +128,17 @@
 
     /* Checkout bar */
     .checkout-bar {
-      position: sticky; bottom: 68px; left: 0; right: 0;
-      margin: 0 24px; border-radius: 12px; padding: 14px;
+      position: sticky; bottom: 56px; left: 0; right: 0;
+      margin: 0 16px; border-radius: 10px; padding: 8px 12px;
       background: var(--card); z-index: 50;
       box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
-      display: none; flex-direction: column; gap: 10px;
+      display: none; flex-direction: column; gap: 6px;
       border: 1px solid var(--border-light);
     }
     .checkout-bar.visible { display: flex; }
     .checkout-confirm-btn {
-      width: 100%; padding: 12px; border-radius: 10px; border: none;
-      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      width: auto; min-width: 90px; padding: 8px; border-radius: 8px; border: none;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
       cursor: pointer; font-family: inherit; transition: opacity 0.2s;
     }
     .checkout-confirm-btn:active { opacity: 0.85; }
@@ -297,7 +297,7 @@
       .tab-bar { bottom: 0; left: 0; right: 0; border-radius: 0; padding-bottom: 28px; }
       .page { padding-bottom: 108px; }
       .fab { bottom: 108px; }
-      .checkout-bar { bottom: 96px; margin: 0 16px; }
+      .checkout-bar { bottom: 68px; margin: 0 12px; }
     }
     @media (min-width: 421px) {
       .phone-frame { transform: scale(0.85); }
@@ -321,16 +321,17 @@
     </div>
   </div>
 
-  <!-- DIALOG: Add Category -->
-  <div class="dialog-overlay" id="addCategoryDialog">
-    <div class="dialog-box">
-      <h3>添加自定义分类</h3>
-      <div style="margin:12px 0">
-        <input type="text" class="form-input" id="newCategoryInput" placeholder="请输入分类名称" style="width:100%" onkeydown="if(event.key==='Enter')confirmAddCategory()">
+  <!-- DIALOG: Category Manage -->
+  <div class="dialog-overlay" id="categoryManageDialog">
+    <div class="dialog-box" style="max-width:320px;max-height:80vh;display:flex;flex-direction:column">
+      <h3>分类管理</h3>
+      <div id="categoryManageList" style="margin:10px 0;max-height:260px;overflow-y:auto;flex:1;min-height:0"></div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <input type="text" class="form-input" id="newCategoryInput" placeholder="输入新分类名称" style="flex:1" onkeydown="if(event.key==='Enter')confirmAddCategory()">
+        <button class="dialog-confirm green" onclick="confirmAddCategory()" style="flex:none;width:60px">添加</button>
       </div>
-      <div class="dialog-actions">
-        <button class="dialog-cancel" onclick="closeAddCategoryDialog()">取消</button>
-        <button class="dialog-confirm" onclick="confirmAddCategory()">添加</button>
+      <div style="margin-top:10px">
+        <button class="dialog-cancel" onclick="closeCategoryManageDialog()" style="width:100%">关闭</button>
       </div>
     </div>
   </div>
@@ -344,8 +345,13 @@
       <!-- Title -->
       <div class="flex items-center justify-between px-6 pt-2 pb-4">
         <h1 style="font-size:28px;font-weight:700;color:var(--text-white)">在库器材</h1>
-        <div class="w-9 h-9 rounded-[18px] flex items-center justify-center cursor-pointer" style="background:rgba(139,148,158,0.12)" onclick="resetAllData()" title="重置数据">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 4v6h6M23 20v-6h-6" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-[18px] flex items-center justify-center cursor-pointer" style="background:rgba(139,148,158,0.12)" onclick="openDataManageDialog()" title="数据管理">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="w-9 h-9 rounded-[18px] flex items-center justify-center cursor-pointer" style="background:rgba(139,148,158,0.12)" onclick="resetAllData()" title="重置数据">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 4v6h6M23 20v-6h-6" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke="#8B949E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
         </div>
       </div>
       <!-- Search -->
@@ -372,10 +378,10 @@
     <div class="px-6 space-y-2" id="instockList" style="padding-top:8px;padding-bottom:180px"></div>
     <!-- Checkout bar -->
     <div class="checkout-bar" id="checkoutBar">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <span style="font-size:14px;font-weight:600;color:var(--text-white)" id="checkoutCount">已选 0 件</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span style="font-size:12px;font-weight:600;color:var(--text-white)" id="checkoutCount">已选 0 件</span>
+        <button class="checkout-confirm-btn" id="checkoutConfirmBtn" onclick="openCheckoutProjectModal()">确认出库</button>
       </div>
-      <button class="checkout-confirm-btn" id="checkoutConfirmBtn" onclick="openCheckoutProjectModal()">确认出库</button>
     </div>
     <!-- FAB -->
     <button class="fab" onclick="openEquipmentModal()" id="addEquipFab">
@@ -473,7 +479,7 @@
           <!-- Dynamic options rendered by JS -->
         </select>
         <div style="margin-top:6px">
-          <button type="button" class="btn-text" onclick="showAddCategoryDialog()" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;font-family:inherit">+ 添加自定义分类</button>
+          <button type="button" class="btn-text" onclick="openCategoryManageDialog()" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;font-family:inherit">+ 分类管理</button>
         </div>
       </div>
       <div class="form-group">
@@ -548,6 +554,7 @@
         <button class="btn-secondary flex-1" onclick="closeModal('projectModal')">取消</button>
         <button class="btn-primary flex-1" onclick="saveProject()">保存</button>
       </div>
+      <button class="btn-danger w-full mt-2" id="projDeleteBtn" onclick="deleteProject()" style="display:none">删除此项目</button>
     </div>
   </div>
 
@@ -654,6 +661,35 @@
   </div>
 
   <!-- ============================================ -->
+  <!-- DIALOG: Data Manage -->
+  <!-- ============================================ -->
+  <div class="dialog-overlay" id="dataManageDialog">
+    <div class="dialog-box" style="max-width:300px">
+      <h3>数据管理</h3>
+      <div id="dataStats" style="margin:10px 0;padding:10px;border-radius:8px;background:var(--bg);font-size:12px;color:var(--text-gray);line-height:1.8;text-align:left"></div>
+      <div class="dialog-actions" style="flex-direction:column;gap:8px">
+        <button class="dialog-confirm green" onclick="exportData()" style="width:100%">📥 导出数据</button>
+        <button class="dialog-confirm green" onclick="document.getElementById('importFileInput').click()" style="width:100%">📤 导入数据</button>
+        <button class="dialog-cancel" onclick="closeDataManageDialog()" style="width:100%">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG: Import Mode -->
+  <div class="dialog-overlay" id="importModeDialog">
+    <div class="dialog-box" style="max-width:300px">
+      <h3>导入方式</h3>
+      <p>检测到数据文件，请选择导入方式：</p>
+      <div class="dialog-actions" style="flex-direction:column;gap:8px">
+        <button class="dialog-confirm" onclick="doImport('replace')" style="width:100%">覆盖当前数据</button>
+        <button class="dialog-confirm green" onclick="doImport('merge')" style="width:100%">合并数据</button>
+        <button class="dialog-cancel" onclick="closeImportModeDialog()" style="width:100%">取消</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImportFile(this)">
+
+  <!-- ============================================ -->
   <!-- TAB BAR -->
   <!-- ============================================ -->
   <div class="tab-bar" id="tabBar">
@@ -736,14 +772,15 @@ function getDefaultData() {
       { id: 'ar3', title: 'Lightroom 电影感调色全流程', category: '后期', coverImage: ARTICLE_IMAGES[2], summary: '从曲线到色彩分级，一步步还原那种胶片般的独特质感', content: '电影感调色的核心在于：低饱和度、偏色阴影、柔和对比度。\n\n第一步：基本调整。降低高光，提升阴影，压暗白色，提亮黑色，创造柔和的S型曲线。\n\n第二步：色调曲线。在RGB总曲线中轻轻拉出S型，在红绿蓝通道分别做轻微偏移，营造胶片质感。\n\n第三步：色彩分级。在阴影区域加入青蓝色调（色相200-220），在高光区域加入暖橙色调（色相30-45），这是经典的电影调色组合。\n\n第四步：HSL调整。降低整体饱和度10-20%，适当提升橙色的明度让肤色通透。\n\n第五步：加入暗角和颗粒，增加画面质感和胶片氛围。', createdAt: '2025-05-22T16:00:00Z' },
       { id: 'ar4', title: '如何选择你的第一支镜头', category: '器材', coverImage: ARTICLE_IMAGES[0], summary: '定焦还是变焦？广角还是长焦？一文帮你理清镜头选择的思路', content: '选择镜头首先要明确拍摄需求：\n\n人像摄影首选85mm f/1.4或50mm f/1.4定焦，大光圈营造梦幻虚化。\n\n风光摄影需要广角如16-35mm，拍大场景；以及长焦如70-200mm，压缩透视拍远景。\n\n纪实/街拍推荐35mm或50mm定焦，视角自然，进可攻退可守。\n\n视频创作24-70mm变焦是万金油选择，覆盖常用焦段。\n\n预算有限的情况下，一支标准变焦(24-70mm或类似)加一支50mm定焦是最佳起步组合。\n\n记住：镜头的投资价值远高于机身，好镜头可以陪伴你很多年。', createdAt: '2025-05-25T11:00:00Z' },
     ],
-    customCategories: []
+    customCategories: [],
+    dataVersion: 1
   };
 }
 
 // ==========================================
 // DATA LAYER
 // ==========================================
-let data = { equipment: [], checkout: [], project: [], article: [], customCategories: [] };
+let data = { equipment: [], checkout: [], project: [], article: [], customCategories: [], dataVersion: 1 };
 let selectedEquipIds = new Set();
 let instockFilter = 'all';
 let projFilter = 'all';
@@ -770,10 +807,13 @@ function loadData() {
         project: parsed.project || [],
         article: parsed.article || [],
         customCategories: parsed.customCategories || [],
+        dataVersion: parsed.dataVersion || 1,
       };
     }
   } catch(e) { console.warn('数据加载失败', e); }
-  return getDefaultData();
+  var def = getDefaultData();
+  def.dataVersion = 1;
+  return def;
 }
 
 function saveData() {
@@ -1434,8 +1474,16 @@ function renderProjectList() {
       '<img src="' + escHtml(p.coverImage || PROJ_COVER_PLACEHOLDER) + '" alt="" class="proj-cover" onerror="this.src=\'' + PROJ_COVER_PLACEHOLDER + '\'">' +
       '<div class="proj-body">' +
         '<div class="flex items-center justify-between">' +
-          '<h3 style="font-size:14px;font-weight:600;color:' + (isCompleted ? 'var(--text-gray)' : 'var(--text-white)') + '">' + escHtml(p.name) + '</h3>' +
-          '<span class="badge' + (isCompleted ? ' badge-done' : ' badge-shooting') + '" style="font-size:10px">' + (isCompleted ? '已完成' : '进行中') + '</span>' +
+          '<h3 style="font-size:14px;font-weight:600;color:' + (isCompleted ? 'var(--text-gray)' : 'var(--text-white)') + ';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(p.name) + '</h3>' +
+          '<div class="flex items-center gap-1.5" onclick="event.stopPropagation()">' +
+            '<span class="badge' + (isCompleted ? ' badge-done' : ' badge-shooting') + '" style="font-size:10px">' + (isCompleted ? '已完成' : '进行中') + '</span>' +
+            '<div style="width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(139,148,158,0.1)" onclick="event.stopPropagation();openProjectModal(\'' + p.id + '\')" title="编辑">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="#8B949E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</div>' +
+            '<div style="width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(139,148,158,0.1)" onclick="event.stopPropagation();quickDeleteProject(\'' + p.id + '\')" title="删除">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z" stroke="#8B949E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
         '<p style="font-size:11px;color:var(--text-gray)" class="mt-0.5">' + (p.date || '--') + '</p>' +
         (p.note ? '<p style="font-size:11px;color:var(--text-gray);margin-top:2px;opacity:0.7">' + escHtml(p.note) + '</p>' : '') +
@@ -1481,6 +1529,7 @@ function openProjectModal(projId) {
   document.getElementById('projNameInput').value = proj.name;
   document.getElementById('projDateInput').value = proj.date || '';
   document.getElementById('projNoteInput').value = proj.note || '';
+  document.getElementById('projDeleteBtn').style.display = '';
   tempProjImage = proj.coverImage || '';
   if (proj.coverImage) {
     document.getElementById('projImagePreview').innerHTML = '<img src="' + escHtml(proj.coverImage) + '" alt="预览">';
@@ -1526,6 +1575,34 @@ function saveProject() {
   saveData();
   renderAll();
   showToast('项目信息已更新');
+}
+
+function deleteProject() {
+  if (!editingProjectId) return;
+  _doDeleteProject(editingProjectId, true);
+}
+
+function quickDeleteProject(projId) {
+  _doDeleteProject(projId, false);
+}
+
+function _doDeleteProject(projId, fromModal) {
+  var proj = data.project.find(function(p) { return p.id === projId; });
+  if (!proj) return;
+  var msg = '确定删除项目「' + proj.name + '」吗？';
+  // Check if project has active checkouts
+  var activeCheckouts = data.checkout.filter(function(c) { return c.projectId === projId && c.status === 'active'; });
+  if (activeCheckouts.length > 0) {
+    msg += '\n\n⚠️ 该项目有 ' + activeCheckouts.length + ' 件器材仍在出库中，删除项目不会自动归还器材。';
+  }
+  msg += '\n\n此操作不可撤销。';
+  showDialog('删除项目', msg, true, function() {
+    data.project = data.project.filter(function(p) { return p.id !== projId; });
+    if (fromModal) closeModal('projectModal');
+    saveData();
+    renderAll();
+    showToast('项目已删除');
+  });
 }
 
 // ==========================================
@@ -1717,11 +1794,16 @@ function renderCategoryPills() {
   var bar = document.getElementById('instockFilterBar');
   if (!bar) return;
   var cats = getAllCategories();
+  // Check if any equipment has "未分类" category and add it to pills
+  var hasUncategorized = data.equipment.some(function(eq) { return eq.category === '未分类'; });
   var html = '<div class="filter-pill' + (instockFilter === 'all' ? ' active' : '') + '" data-cat="all" onclick="setInstockFilter(\'all\',this)">全部</div>';
   cats.forEach(function(cat) {
     html += '<div class="filter-pill' + (instockFilter === cat ? ' active' : '') + '" data-cat="' + escHtml(cat) + '" onclick="setInstockFilter(\'' + escHtml(cat) + '\',this)">' + escHtml(cat) + '</div>';
   });
-  html += '<div class="filter-pill" style="color:var(--accent);border-style:dashed" onclick="showAddCategoryDialog()">+</div>';
+  if (hasUncategorized) {
+    html += '<div class="filter-pill' + (instockFilter === '未分类' ? ' active' : '') + '" data-cat="未分类" onclick="setInstockFilter(\'未分类\',this)">未分类</div>';
+  }
+  html += '<div class="filter-pill" style="color:var(--accent);border-style:dashed" onclick="openCategoryManageDialog()">+</div>';
   bar.innerHTML = html;
 }
 
@@ -1730,6 +1812,9 @@ function renderCategorySelect() {
   if (!sel) return;
   var currentVal = sel.value;
   var cats = getAllCategories();
+  // Include "未分类" if any equipment uses it
+  var hasUncategorized = data.equipment.some(function(eq) { return eq.category === '未分类'; });
+  if (hasUncategorized && cats.indexOf('未分类') === -1) cats.push('未分类');
   var html = '';
   cats.forEach(function(cat) {
     html += '<option value="' + escHtml(cat) + '">' + escHtml(cat) + '</option>';
@@ -1788,14 +1873,115 @@ function onCategoryChange() {
   updateModelLabel();
 }
 
-function showAddCategoryDialog() {
+function openCategoryManageDialog() {
   document.getElementById('newCategoryInput').value = '';
-  document.getElementById('addCategoryDialog').classList.add('show');
-  setTimeout(function() { document.getElementById('newCategoryInput').focus(); }, 100);
+  renderCategoryManageList();
+  document.getElementById('categoryManageDialog').classList.add('show');
 }
 
-function closeAddCategoryDialog() {
-  document.getElementById('addCategoryDialog').classList.remove('show');
+function closeCategoryManageDialog() {
+  document.getElementById('categoryManageDialog').classList.remove('show');
+}
+
+function renderCategoryManageList() {
+  var container = document.getElementById('categoryManageList');
+  var html = '';
+  // Built-in categories
+  BUILT_IN_CATEGORIES.forEach(function(cat) {
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:6px;margin-bottom:4px;background:rgba(13,17,23,0.5)">' +
+      '<span style="font-size:13px;color:var(--text-gray);flex:1">' + escHtml(cat) + '</span>' +
+      '<span style="font-size:14px;opacity:0.4">🔒</span>' +
+    '</div>';
+  });
+  // Custom categories
+  var customCats = data.customCategories || [];
+  customCats.forEach(function(cat, index) {
+    var equipCount = data.equipment.filter(function(e) { return e.category === cat; }).length;
+    html += '<div id="catRow_' + index + '" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:6px;margin-bottom:4px;background:rgba(13,17,23,0.5)">' +
+      '<span style="font-size:13px;color:var(--text-white);flex:1" id="catLabel_' + index + '">' + escHtml(cat) + '</span>' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
+        '<span style="font-size:10px;color:var(--text-gray)">' + equipCount + '件</span>' +
+        '<span style="cursor:pointer;font-size:14px;padding:2px 4px" onclick="editCategoryInDialog(' + index + ')" title="编辑">✏️</span>' +
+        '<span style="cursor:pointer;font-size:14px;padding:2px 4px" onclick="deleteCategoryInDialog(' + index + ')" title="删除">🗑️</span>' +
+      '</div>' +
+    '</div>';
+  });
+  if (customCats.length === 0 && BUILT_IN_CATEGORIES.length > 0) {
+    // no extra hint needed, built-in cats shown above
+  }
+  container.innerHTML = html;
+}
+
+function editCategoryInDialog(index) {
+  var cat = data.customCategories[index];
+  if (!cat) return;
+  var row = document.getElementById('catRow_' + index);
+  if (!row) return;
+  row.innerHTML = '<div style="display:flex;align-items:center;gap:6px;width:100%">' +
+    '<input type="text" class="form-input" id="catEditInput_' + index + '" value="' + escHtml(cat) + '" style="flex:1;padding:6px 8px;font-size:13px" onkeydown="if(event.key===\'Enter\')confirmEditCategory(' + index + ')">' +
+    '<button class="dialog-confirm green" onclick="confirmEditCategory(' + index + ')" style="flex:none;width:40px;padding:6px;font-size:12px">✓</button>' +
+    '<button class="dialog-cancel" onclick="renderCategoryManageList()" style="flex:none;width:40px;padding:6px;font-size:12px">✕</button>' +
+  '</div>';
+  var editInput = document.getElementById('catEditInput_' + index);
+  if (editInput) { editInput.focus(); editInput.select(); }
+}
+
+function confirmEditCategory(index) {
+  var input = document.getElementById('catEditInput_' + index);
+  if (!input) return;
+  var newName = input.value.trim();
+  if (!newName) { showToast('分类名称不能为空', 'error'); return; }
+  var oldName = data.customCategories[index];
+  if (!oldName) return;
+  if (newName === oldName) { renderCategoryManageList(); return; }
+  // Check if new name conflicts
+  var allCats = getAllCategories();
+  if (allCats.indexOf(newName) !== -1 && newName !== oldName) {
+    showToast('该分类名称已存在', 'error');
+    return;
+  }
+  // Update category name
+  data.customCategories[index] = newName;
+  // Update all equipment using old category name
+  data.equipment.forEach(function(eq) {
+    if (eq.category === oldName) eq.category = newName;
+  });
+  // Update all checkout records
+  data.checkout.forEach(function(co) {
+    if (co.category === oldName) co.category = newName;
+  });
+  saveData();
+  renderCategoryManageList();
+  renderCategoryPills();
+  renderCategorySelect();
+  showToast('分类已更名', 'success');
+}
+
+function deleteCategoryInDialog(index) {
+  var cat = data.customCategories[index];
+  if (!cat) return;
+  var equipCount = data.equipment.filter(function(e) { return e.category === cat; }).length;
+  var msg = '确定删除分类「' + cat + '」吗？';
+  if (equipCount > 0) {
+    msg += '\n该分类下有 ' + equipCount + ' 件器材，删除后器材将变为未分类';
+  }
+  showDialog('删除分类', msg, true, function() {
+    // Move equipment to "未分类"
+    data.equipment.forEach(function(eq) {
+      if (eq.category === cat) eq.category = '未分类';
+    });
+    data.checkout.forEach(function(co) {
+      if (co.category === cat) co.category = '未分类';
+    });
+    // Remove from custom categories
+    data.customCategories.splice(index, 1);
+    saveData();
+    renderCategoryManageList();
+    renderCategoryPills();
+    renderCategorySelect();
+    renderInstockList();
+    showToast('分类已删除', 'success');
+  });
 }
 
 function confirmAddCategory() {
@@ -1812,10 +1998,144 @@ function confirmAddCategory() {
   if (!data.customCategories) data.customCategories = [];
   data.customCategories.push(name);
   saveData();
-  closeAddCategoryDialog();
+  document.getElementById('newCategoryInput').value = '';
+  renderCategoryManageList();
   renderCategoryPills();
   renderCategorySelect();
   showToast('分类「' + name + '」已添加', 'success');
+}
+
+// ==========================================
+// DATA IMPORT/EXPORT
+// ==========================================
+var _pendingImportData = null;
+
+function openDataManageDialog() {
+  var stats = document.getElementById('dataStats');
+  var eqCount = data.equipment.length;
+  var coCount = data.checkout.filter(function(c) { return c.status === 'checked-out'; }).length;
+  var prCount = data.project.length;
+  var arCount = data.article.length;
+  stats.innerHTML =
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px">' +
+    '<div>📷 器材: <span style="color:var(--text-white);font-weight:600">' + eqCount + '</span> 件</div>' +
+    '<div>📤 出库: <span style="color:var(--text-white);font-weight:600">' + coCount + '</span> 条</div>' +
+    '<div>🎬 项目: <span style="color:var(--text-white);font-weight:600">' + prCount + '</span> 个</div>' +
+    '<div>📖 文章: <span style="color:var(--text-white);font-weight:600">' + arCount + '</span> 篇</div>' +
+    '</div>';
+  document.getElementById('dataManageDialog').classList.add('show');
+}
+
+function closeDataManageDialog() {
+  document.getElementById('dataManageDialog').classList.remove('show');
+}
+
+function exportData() {
+  var exportObj = deepClone(data);
+  exportObj.dataVersion = exportObj.dataVersion || 1;
+  exportObj.exportTime = nowISO();
+  var json = JSON.stringify(exportObj, null, 2);
+  var blob = new Blob([json], {type: 'application/json'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  var date = new Date().toISOString().split('T')[0];
+  a.download = '摄影器材数据_' + date + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('数据已导出', 'success');
+}
+
+function handleImportFile(input) {
+  if (!input.files || !input.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var imported = JSON.parse(e.target.result);
+      if (!imported.equipment && !imported.checkout && !imported.project && !imported.article) {
+        showToast('文件格式不正确', 'error');
+        return;
+      }
+      _pendingImportData = imported;
+      // Check data version
+      if (imported.dataVersion && imported.dataVersion !== (data.dataVersion || 1)) {
+        showToast('数据版本不一致，导入可能存在兼容问题', 'info');
+      }
+      document.getElementById('importModeDialog').classList.add('show');
+    } catch(err) {
+      showToast('文件解析失败', 'error');
+    }
+  };
+  reader.readAsText(input.files[0]);
+  input.value = '';
+}
+
+function doImport(mode) {
+  document.getElementById('importModeDialog').classList.remove('show');
+  if (!_pendingImportData) return;
+
+  if (mode === 'replace') {
+    showDialog('覆盖数据', '将用导入数据完全替换当前所有数据，此操作不可撤销。确认覆盖？', true, function() {
+      data = _pendingImportData;
+      if (!data.dataVersion) data.dataVersion = 1;
+      if (!data.customCategories) data.customCategories = [];
+      if (!data.equipment) data.equipment = [];
+      if (!data.checkout) data.checkout = [];
+      if (!data.project) data.project = [];
+      if (!data.article) data.article = [];
+      _pendingImportData = null;
+      syncEquipmentStatus();
+      initNextIdNum();
+      saveData();
+      renderAll();
+      closeDataManageDialog();
+      showToast('数据已覆盖导入', 'success');
+    });
+  } else {
+    // Merge mode
+    var imp = _pendingImportData;
+    if (imp.equipment) {
+      imp.equipment.forEach(function(ie) {
+        var exists = data.equipment.find(function(e) { return e.id === ie.id; });
+        if (!exists) data.equipment.push(ie);
+      });
+    }
+    if (imp.checkout) {
+      imp.checkout.forEach(function(ic) {
+        var exists = data.checkout.find(function(c) { return c.id === ic.id; });
+        if (!exists) data.checkout.push(ic);
+      });
+    }
+    if (imp.project) {
+      imp.project.forEach(function(ip) {
+        var exists = data.project.find(function(p) { return p.id === ip.id; });
+        if (!exists) data.project.push(ip);
+      });
+    }
+    if (imp.article) {
+      imp.article.forEach(function(ia) {
+        var exists = data.article.find(function(a) { return a.id === ia.id; });
+        if (!exists) data.article.push(ia);
+      });
+    }
+    if (imp.customCategories) {
+      imp.customCategories.forEach(function(cat) {
+        if (data.customCategories.indexOf(cat) === -1) data.customCategories.push(cat);
+      });
+    }
+    _pendingImportData = null;
+    syncEquipmentStatus();
+    initNextIdNum();
+    saveData();
+    renderAll();
+    closeDataManageDialog();
+    showToast('数据已合并导入', 'success');
+  }
+}
+
+function closeImportModeDialog() {
+  document.getElementById('importModeDialog').classList.remove('show');
+  _pendingImportData = null;
 }
 
 // ==========================================
