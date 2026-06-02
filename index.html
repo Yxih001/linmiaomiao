@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><link rel="manifest" href="./manifest.json">
+<head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="器材管理">
+  <meta name="application-name" content="摄影器材管理">
+  <meta name="description" content="摄影器材出入库管理、拍摄项目追踪、摄影知识库">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>摄影器材管理</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -131,16 +136,12 @@
       border: 1px solid var(--border-light);
     }
     .checkout-bar.visible { display: flex; }
-    .checkout-bar select, .checkout-bar input {
-      background: #0D1117; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
-      padding: 10px 12px; font-size: 14px; color: var(--text-white);
-      font-family: inherit; width: 100%; outline: none;
+    .checkout-confirm-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: opacity 0.2s;
     }
-    .checkout-bar select:focus, .checkout-bar input:focus { border-color: var(--accent); }
-    .checkout-bar select {
-      appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%238B949E' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
-    }
-    .checkout-bar select option { background: #161B22; color: var(--text-white); }
+    .checkout-confirm-btn:active { opacity: 0.85; }
 
     /* Collapse */
     .collapse-header {
@@ -291,11 +292,12 @@
     }
     .fab:active { transform: scale(0.92); background: var(--accent-dark); }
 
-    @media (max-width: 420px) {
-      .phone-frame { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
-      .tab-bar { bottom: 0; left: 0; right: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom, 8px); }
-      .page { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
-      .fab { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+    @media (max-width: 420px), (display-mode: standalone) {
+      .phone-frame { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+      .tab-bar { bottom: 0; left: 0; right: 0; border-radius: 0; padding-bottom: 28px; }
+      .page { padding-bottom: 108px; }
+      .fab { bottom: 108px; }
+      .checkout-bar { bottom: 96px; margin: 0 16px; }
     }
     @media (min-width: 421px) {
       .phone-frame { transform: scale(0.85); }
@@ -370,16 +372,10 @@
     <div class="px-6 space-y-2" id="instockList" style="padding-top:8px;padding-bottom:180px"></div>
     <!-- Checkout bar -->
     <div class="checkout-bar" id="checkoutBar">
-      <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <span style="font-size:14px;font-weight:600;color:var(--text-white)" id="checkoutCount">已选 0 件</span>
       </div>
-      <div style="font-size:11px;color:#8B909A;font-weight:500">关联拍摄项目</div>
-      <select id="projectSelect" onchange="onProjectSelectChange()">
-        <option value="">选择已有项目...</option>
-      </select>
-      <div style="font-size:11px;color:#484F58;text-align:center">— 或 —</div>
-      <input type="text" id="newProjectInput" placeholder="输入新项目名称..." oninput="onNewProjectInput()">
-      <button id="checkoutBtn" class="btn-primary" disabled onclick="handleCheckout()">请先勾选器材并关联项目</button>
+      <button class="checkout-confirm-btn" id="checkoutConfirmBtn" onclick="openCheckoutProjectModal()">确认出库</button>
     </div>
     <!-- FAB -->
     <button class="fab" onclick="openEquipmentModal()" id="addEquipFab">
@@ -1061,56 +1057,12 @@ function renderCheckoutBar() {
   bar.classList.add('visible');
   if (fab) fab.style.display = 'none';
   document.getElementById('checkoutCount').textContent = '已选 ' + selectedEquipIds.size + ' 件';
-  var ongoingProjects = data.project.filter(function(p) { return p.status === 'ongoing'; });
-  var select = document.getElementById('projectSelect');
-  select.innerHTML = '<option value="">选择已有项目...</option>' +
-    ongoingProjects.map(function(p) { return '<option value="' + p.id + '">' + escHtml(p.name) + '</option>'; }).join('');
-  updateCheckoutButton();
 }
 
-function onProjectSelectChange() {
-  if (document.getElementById('projectSelect').value) {
-    document.getElementById('newProjectInput').value = '';
-  }
-  updateCheckoutButton();
-}
-
-function onNewProjectInput() {
-  if (document.getElementById('newProjectInput').value.trim()) {
-    document.getElementById('projectSelect').value = '';
-  }
-  updateCheckoutButton();
-}
-
-function onCheckoutNewProjectInput() {
-  if (document.getElementById('checkoutNewProjectInput').value.trim()) {
-    document.getElementById('checkoutProjectSelect').value = '';
-  }
-}
-
-function updateCheckoutButton() {
-  var btn = document.getElementById('checkoutBtn');
-  var select = document.getElementById('projectSelect');
-  var input = document.getElementById('newProjectInput');
-  var hasEquip = selectedEquipIds.size > 0;
-  var hasProject = select.value !== '' || input.value.trim() !== '';
-  if (hasEquip && hasProject) {
-    btn.disabled = false;
-    btn.textContent = '确定出库';
-  } else {
-    btn.disabled = true;
-    btn.textContent = !hasEquip ? '请先勾选器材' : '请先关联项目';
-  }
-}
-
-// Handle inline checkout bar action
-function handleCheckout() {
-  var select = document.getElementById('projectSelect');
-  var input = document.getElementById('newProjectInput');
+// Open project association modal after clicking "确认出库"
+function openCheckoutProjectModal() {
   if (selectedEquipIds.size === 0) { showToast('请先勾选需要出库的器材', 'error'); return; }
-  if (!select.value && !input.value.trim()) { showToast('请选择或输入关联项目', 'error'); return; }
 
-  // Open checkout modal
   pendingCheckoutIds = Array.from(selectedEquipIds);
   var previewHtml = pendingCheckoutIds.map(function(id) {
     var eq = data.equipment.find(function(e) { return e.id === id; });
@@ -1123,8 +1075,7 @@ function handleCheckout() {
   var checkoutSelect = document.getElementById('checkoutProjectSelect');
   checkoutSelect.innerHTML = '<option value="">选择已有项目...</option>' +
     ongoingProjects.map(function(p) { return '<option value="' + p.id + '">' + escHtml(p.name) + '</option>'; }).join('');
-  if (select.value) checkoutSelect.value = select.value;
-  document.getElementById('checkoutNewProjectInput').value = input.value.trim();
+  document.getElementById('checkoutNewProjectInput').value = '';
 
   // Set default checkout time
   var now = new Date();
@@ -1136,6 +1087,13 @@ function handleCheckout() {
   document.getElementById('checkoutTimeInput').value = y + '-' + mm + '-' + dd + 'T' + hh + ':' + mi;
 
   openModal('checkoutModal');
+}
+
+
+function onCheckoutNewProjectInput() {
+  if (document.getElementById('checkoutNewProjectInput').value.trim()) {
+    document.getElementById('checkoutProjectSelect').value = '';
+  }
 }
 
 function confirmCheckout() {
@@ -1178,8 +1136,6 @@ function confirmCheckout() {
   var count = pendingCheckoutIds.length;
   selectedEquipIds.clear();
   pendingCheckoutIds = [];
-  document.getElementById('projectSelect').value = '';
-  document.getElementById('newProjectInput').value = '';
 
   closeModal('checkoutModal');
   saveData();
@@ -1913,6 +1869,24 @@ function confirmAddCategory() {
 
   renderAll();
 })();
+
+// PWA Service Worker Registration
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').then(function(reg) {
+      console.log('SW registered:', reg.scope);
+      // Check for updates on load
+      reg.update();
+    }).catch(function(err) {
+      console.log('SW registration failed:', err);
+    });
+  });
+  // Listen for controlling SW change (new version activated)
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    // New service worker took control — page will use fresh cache on next load
+    console.log('New SW version activated');
+  });
+}
 </script>
 </body>
 </html>
